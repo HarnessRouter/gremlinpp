@@ -1,0 +1,15 @@
+{
+  "name": "gremlinpp-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Gremlin++ website: a static page with an in-browser statement checker.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "python3 -m http.server 4173 --directory dist"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
