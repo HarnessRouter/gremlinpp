@@ -1,0 +1,340 @@
+{
+  "gremlinpp": "0.1",
+  "area": "Schema: text DDL compiles to the canonical JSON form; a schema that cannot hold is refused as schema_error.",
+  "schema": null,
+  "cases": [
+    {
+      "id": "schema-001",
+      "about": "Text DDL compiles to the canonical form",
+      "ddl": "schema.vertexLabel('person').property('name', string).required().property('bio', string).index(fulltext).index(semantic, 256); schema.edgeLabel('knows').connect('person', 'person').property('since', datetime)",
+      "expect": {
+        "schema": {
+          "gremlinpp": "0.1",
+          "vertexLabels": {
+            "person": {
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "required": true
+                },
+                "bio": {
+                  "type": "string",
+                  "indexes": [
+                    "fulltext",
+                    {
+                      "semantic": 256
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "edgeLabels": {
+            "knows": {
+              "connect": [
+                [
+                  "person",
+                  "person"
+                ]
+              ],
+              "properties": {
+                "since": {
+                  "type": "datetime"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "schema-002",
+      "about": "Description, default, vector, file and a semantic index with a model",
+      "ddl": "schema.vertexLabel('doc').description('A document.').property('pages', integer).default(1).property('embedding', vector(3)).property('attachment', file).property('text', string).index(semantic, 768, 'example-embedder')",
+      "expect": {
+        "schema": {
+          "gremlinpp": "0.1",
+          "vertexLabels": {
+            "doc": {
+              "description": "A document.",
+              "properties": {
+                "pages": {
+                  "type": "integer",
+                  "default": 1
+                },
+                "embedding": {
+                  "type": "vector",
+                  "dimensions": 3
+                },
+                "attachment": {
+                  "type": "file"
+                },
+                "text": {
+                  "type": "string",
+                  "indexes": [
+                    {
+                      "semantic": 768,
+                      "model": "example-embedder"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "edgeLabels": {}
+        }
+      }
+    },
+    {
+      "id": "schema-003",
+      "about": "A label declared twice",
+      "ddl": "schema.vertexLabel('a'); schema.vertexLabel('a')",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-004",
+      "about": "A property declared twice on one label",
+      "ddl": "schema.vertexLabel('a').property('x', string).property('x', integer)",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-005",
+      "about": "A default of the wrong type",
+      "ddl": "schema.vertexLabel('a').property('pages', integer).default('one')",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-006",
+      "about": "A fulltext index on a number",
+      "ddl": "schema.vertexLabel('a').property('n', integer).index(fulltext)",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-007",
+      "about": "An edge label that connects nothing",
+      "ddl": "schema.vertexLabel('a'); schema.edgeLabel('e')",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-008",
+      "about": "An edge that connects an undeclared label",
+      "ddl": "schema.vertexLabel('a'); schema.edgeLabel('e').connect('a', 'b')",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-009",
+      "about": "id and label are reserved",
+      "ddl": "schema.vertexLabel('a').property('id', string)",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-010",
+      "about": "A vector needs at least one dimension",
+      "ddl": "schema.vertexLabel('a').property('v', vector(0))",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-011",
+      "about": "One name cannot label both vertices and edges",
+      "ddl": "schema.vertexLabel('a'); schema.edgeLabel('a').connect('a', 'a')",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-012",
+      "about": "A file property has no default",
+      "ddl": "schema.vertexLabel('a').property('f', file).default('x')",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-013",
+      "about": "A query is not a schema statement",
+      "ddl": "g.V().count()",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-014",
+      "about": "A misspelt type is a syntax error",
+      "ddl": "schema.vertexLabel('a').property('n', strng)",
+      "expect": {
+        "refusals": [
+          "syntax_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-015",
+      "about": "The canonical form is checked too: an unknown type",
+      "schemaJson": {
+        "vertexLabels": {
+          "a": {
+            "properties": {
+              "x": {
+                "type": "float"
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-016",
+      "about": "A valid canonical schema",
+      "schemaJson": {
+        "gremlinpp": "0.1",
+        "vertexLabels": {
+          "a": {
+            "properties": {
+              "x": {
+                "type": "string",
+                "indexes": [
+                  "fulltext"
+                ]
+              }
+            }
+          }
+        },
+        "edgeLabels": {
+          "e": {
+            "connect": [
+              [
+                "a",
+                "a"
+              ]
+            ],
+            "properties": {}
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "schema-017",
+      "about": "A semantic index needs dimensions",
+      "schemaJson": {
+        "vertexLabels": {
+          "a": {
+            "properties": {
+              "x": {
+                "type": "string",
+                "indexes": [
+                  {
+                    "semantic": 0
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    },
+    {
+      "id": "schema-018",
+      "about": "The validator checks a schema statement as schema",
+      "query": "schema.vertexLabel('a').property('x', string)",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "schema-019",
+      "about": "The library schema every other area uses compiles",
+      "ddlFile": "library",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "schema-020",
+      "about": "Labels and keys named like built-in names are ordinary names",
+      "ddl": "schema.vertexLabel('constructor').property('toString', string); schema.vertexLabel('__proto__').property('valueOf', integer)",
+      "expect": {
+        "schema": {
+          "gremlinpp": "0.1",
+          "vertexLabels": {
+            "constructor": {
+              "properties": {
+                "toString": {
+                  "type": "string"
+                }
+              }
+            },
+            "__proto__": {
+              "properties": {
+                "valueOf": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "edgeLabels": {}
+        }
+      }
+    },
+    {
+      "id": "schema-021",
+      "about": "An edge cannot connect a built-in name that was never declared",
+      "ddl": "schema.vertexLabel('a'); schema.edgeLabel('e').connect('a', 'toString')",
+      "expect": {
+        "refusals": [
+          "schema_error"
+        ]
+      }
+    }
+  ]
+}

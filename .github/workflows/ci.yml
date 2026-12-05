@@ -1,0 +1,71 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  grammar:
+    name: grammar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: GremlinPP.g4 is what the build script makes from upstream
+        run: |
+          python3 scripts/build_grammar.py
+          git diff --exit-code grammar/GremlinPP.g4
+
+  typescript:
+    name: typescript
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: parsers/typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: parsers/typescript/package-lock.json
+      - run: npm ci
+      - name: The generated parser matches the grammar
+        run: |
+          npm run generate
+          git diff --exit-code src/generated
+      - name: Conformance suite
+        run: npm test
+
+  python:
+    name: python
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: parsers/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e . pytest
+      - name: Conformance suite
+        run: pytest -q
+
+  site:
+    name: site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build the site and its checker
+        working-directory: site
+        run: |
+          (cd ../parsers/typescript && npm ci)
+          npm ci
+          npm run build

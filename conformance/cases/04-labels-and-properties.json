@@ -1,0 +1,333 @@
+{
+  "gremlinpp": "0.1",
+  "area": "Labels and properties: every label, property and value is checked against the schema, following the labels a traversal can be on.",
+  "schema": "library",
+  "cases": [
+    {
+      "id": "label-001",
+      "about": "An undeclared vertex label, with the likely one",
+      "query": "g.V().hasLabel('persn')",
+      "expect": {
+        "refusals": [
+          "unknown_label"
+        ]
+      }
+    },
+    {
+      "id": "label-002",
+      "about": "A property the narrowed label does not have",
+      "query": "g.V().hasLabel('person').values('titl')",
+      "expect": {
+        "refusals": [
+          "unknown_property"
+        ]
+      }
+    },
+    {
+      "id": "label-003",
+      "about": "Without a label, a property of any vertex label is accepted",
+      "query": "g.V().values('title')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-004",
+      "about": "An edge property is not a vertex property",
+      "query": "g.V().values('since')",
+      "expect": {
+        "refusals": [
+          "unknown_property"
+        ]
+      }
+    },
+    {
+      "id": "label-005",
+      "about": "An edge property on edges",
+      "query": "g.E().hasLabel('knows').values('since')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-006",
+      "about": "A hop moves the labels: people author documents",
+      "query": "g.V().hasLabel('person').out('authored').values('title')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-007",
+      "about": "A document has no email",
+      "query": "g.V().hasLabel('person').out('authored').values('email')",
+      "expect": {
+        "refusals": [
+          "unknown_property"
+        ]
+      }
+    },
+    {
+      "id": "label-008",
+      "about": "A hop the schema makes impossible",
+      "query": "g.V().hasLabel('document').out('knows')",
+      "expect": {
+        "refusals": [
+          "invalid_connection"
+        ]
+      }
+    },
+    {
+      "id": "label-009",
+      "about": "An undeclared edge label",
+      "query": "g.V().out('wrote')",
+      "expect": {
+        "refusals": [
+          "unknown_label"
+        ]
+      }
+    },
+    {
+      "id": "label-010",
+      "about": "Through an edge and on to its far end",
+      "query": "g.V().hasLabel('person').outE('authored').has('role', 'editor').inV().values('title')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-011",
+      "about": "A value of the wrong type for its property",
+      "query": "g.V().has('document', 'pages', 'three')",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "label-012",
+      "about": "A decimal is not an integer",
+      "query": "g.V().has('document', 'pages', 4.5)",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "label-013",
+      "about": "A double property takes a decimal",
+      "query": "g.V().has('document', 'rating', 4.5)",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-014",
+      "about": "A datetime property takes an ISO 8601 date",
+      "query": "g.V().has('person', 'born', '1990-05-01')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-015",
+      "about": "A datetime property refuses other text",
+      "query": "g.V().has('person', 'born', 'yesterday')",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "label-016",
+      "about": "hasNot names a property too",
+      "query": "g.V().hasLabel('topic').hasNot('weight')",
+      "expect": {
+        "refusals": [
+          "unknown_property"
+        ]
+      }
+    },
+    {
+      "id": "label-017",
+      "about": "id and label are always there",
+      "query": "g.V().hasLabel('topic').has('id', 1).values('label')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-018",
+      "about": "A nested traversal starts where its traverser is",
+      "query": "g.V().hasLabel('person').where(__.out('authored').has('titl', 'x'))",
+      "expect": {
+        "refusals": [
+          "unknown_property"
+        ]
+      }
+    },
+    {
+      "id": "label-019",
+      "about": "After values() the stream holds values, not elements",
+      "query": "g.V().hasLabel('person').values('name').is('Ana')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-020",
+      "about": "file() reads a file property",
+      "query": "g.V().hasLabel('document').file('attachment')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-021",
+      "about": "file() on a string is refused",
+      "query": "g.V().hasLabel('document').file('title')",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "label-022",
+      "about": "A parameter takes the type of the property it is compared with",
+      "query": "g.V().has('document', 'pages', $p)",
+      "bindings": {
+        "p": "three"
+      },
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ],
+        "parameters": {
+          "p": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
+      "id": "label-023",
+      "about": "A parameter in a predicate may be one value or a list of them",
+      "query": "g.V().hasLabel('document').has('rating', between($lo, $hi))",
+      "bindings": {
+        "lo": 3.5,
+        "hi": 5
+      },
+      "expect": {
+        "ok": true,
+        "parameters": {
+          "lo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            ]
+          },
+          "hi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "label-024",
+      "about": "A datetime parameter",
+      "query": "g.V().has('person', 'born', $d)",
+      "expect": {
+        "ok": true,
+        "parameters": {
+          "d": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    {
+      "id": "label-025",
+      "about": "Two labels: the property must be on one of them",
+      "query": "g.V().hasLabel('person', 'topic').values('name')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-026",
+      "about": "An integer literal with a type suffix is an integer",
+      "query": "g.V().has('document', 'pages', 5b)",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-027",
+      "about": "A decimal with a type suffix is not an integer",
+      "query": "g.V().has('document', 'pages', 1.5d)",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "label-028",
+      "about": "A date its month does not have",
+      "query": "g.V().has('person', 'born', '2024-02-30')",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "label-029",
+      "about": "29 February in a leap year",
+      "query": "g.V().has('person', 'born', '2024-02-29')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-030",
+      "about": "29 February in another year",
+      "query": "g.V().has('person', 'born', '2023-02-29')",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "label-031",
+      "about": "Direction.from is OUT",
+      "query": "g.V().hasLabel('person').to(Direction.from, 'authored').values('title')",
+      "expect": {
+        "ok": true
+      }
+    }
+  ]
+}

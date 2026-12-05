@@ -1,0 +1,29 @@
+// The schema most conformance cases run against: people, the documents they write, and the topics documents are about.
+schema.vertexLabel('person').description('Someone who writes or reads.')
+  .property('name', string).required()
+  .property('email', string)
+  .property('bio', string).index(fulltext).index(semantic, 768, 'example-embedder')
+  .property('born', datetime);
+
+schema.vertexLabel('document')
+  .property('title', string).required().index(fulltext)
+  .property('content', string).index(fulltext).index(semantic, 768)
+  .property('embedding', vector(4))
+  .property('pages', integer).default(1)
+  .property('rating', double)
+  .property('published', datetime)
+  .property('attachment', file);
+
+schema.vertexLabel('topic')
+  .property('name', string).required();
+
+schema.edgeLabel('authored').connect('person', 'document')
+  .property('role', string);
+
+schema.edgeLabel('knows').connect('person', 'person')
+  .property('since', datetime);
+
+schema.edgeLabel('cites').connect('document', 'document');
+
+schema.edgeLabel('about').connect('document', 'topic')
+  .property('weight', double);

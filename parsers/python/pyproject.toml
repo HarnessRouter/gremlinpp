@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gremlinpp"
+version = "0.1.0"
+description = "Reference parser and validator for Gremlin++, an agent-native graph query language."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = [
+  # antlr-ng 1.0.10 emits the ATN serialization of ANTLR 4.13; this runtime reads it.
+  "antlr4-python3-runtime==4.13.2",
+]
+keywords = ["gremlin", "graph", "query language", "parser", "validator", "agents"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Operating System :: OS Independent",
+  "Topic :: Database",
+  "Topic :: Software Development :: Libraries",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gremlinpp"]
+exclude = ["*.interp", "*.tokens"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/gremlinpp", "tests", "README.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

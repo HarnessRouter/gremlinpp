@@ -1,0 +1,32 @@
+{
+  "name": "@gremlinpp/parser",
+  "version": "0.1.0",
+  "description": "Reference parser and validator for Gremlin++, an agent-native graph query language.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "generate": "antlr-ng -Dlanguage=TypeScript -o src/generated --generate-visitor true --generate-listener false --exact-output-dir true ../../grammar/GremlinPP.g4",
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "antlr4ng": "3.0.16"
+  },
+  "devDependencies": {
+    "antlr-ng": "1.0.10",
+    "typescript": "5.9.3",
+    "@types/node": "22.19.1"
+  }
+}

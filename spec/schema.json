@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/HarnessRouter/gremlinpp/spec/schema.json",
+  "title": "Gremlin++ schema, canonical JSON form",
+  "description": "The canonical form of a Gremlin++ schema (spec/03-schema.md). A document that meets this JSON Schema can still break a rule of section 3.3, such as an edge connecting an undeclared label; a validator checks those too.",
+  "type": "object",
+  "properties": {
+    "gremlinpp": { "const": "0.1" },
+    "vertexLabels": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/vertexLabel" }
+    },
+    "edgeLabels": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/edgeLabel" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "vertexLabel": {
+      "type": "object",
+      "properties": {
+        "description": { "type": "string" },
+        "properties": { "$ref": "#/$defs/properties" }
+      },
+      "required": ["properties"],
+      "additionalProperties": false
+    },
+    "edgeLabel": {
+      "type": "object",
+      "properties": {
+        "description": { "type": "string" },
+        "connect": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "prefixItems": [{ "type": "string" }, { "type": "string" }],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "properties": { "$ref": "#/$defs/properties" }
+      },
+      "required": ["connect", "properties"],
+      "additionalProperties": false
+    },
+    "properties": {
+      "type": "object",
+      "propertyNames": { "not": { "enum": ["id", "label"] } },
+      "additionalProperties": { "$ref": "#/$defs/property" }
+    },
+    "property": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["string", "integer", "double", "boolean", "datetime", "json", "file", "vector"] },
+        "dimensions": { "type": "integer", "minimum": 1 },
+        "required": { "type": "boolean" },
+        "default": {},
+        "indexes": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "const": "fulltext" },
+              {
+                "type": "object",
+                "properties": {
+                  "semantic": { "type": "integer", "minimum": 1 },
+                  "model": { "type": "string", "minLength": 1 }
+                },
+                "required": ["semantic"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false,
+      "if": { "properties": { "type": { "const": "vector" } } },
+      "then": { "required": ["dimensions"] },
+      "else": { "not": { "required": ["dimensions"] } }
+    }
+  }
+}

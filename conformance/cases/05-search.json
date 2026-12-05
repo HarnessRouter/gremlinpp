@@ -1,0 +1,24 @@
+{
+  "gremlinpp": "0.1",
+  "area": "Search inside traversals: each search step needs the property declared for its kind of search, and a positive k.",
+  "schema": "library",
+  "cases": [
+    {"id": "search-001", "about": "Full-text search on a fulltext-indexed property", "query": "g.V().textSearch('content', 'graph databases')", "expect": {"ok": true}},
+    {"id": "search-002", "about": "Full-text search with k", "query": "g.V().textSearch('content', 'graph', 5)", "expect": {"ok": true}},
+    {"id": "search-003", "about": "Full-text search needs a fulltext index", "query": "g.V().hasLabel('person').textSearch('email', 'x')", "expect": {"refusals": ["not_indexed"]}},
+    {"id": "search-004", "about": "Semantic search on a semantically indexed property", "query": "g.V().semanticSearch('bio', 'likes graphs', 5)", "expect": {"ok": true}},
+    {"id": "search-005", "about": "Semantic search needs a semantic index", "query": "g.V().hasLabel('document').semanticSearch('title', 'x', 3)", "expect": {"refusals": ["not_indexed"]}},
+    {"id": "search-006", "about": "A query vector of the wrong dimension", "query": "g.V().hasLabel('document').vectorSearch('embedding', [1, 2, 3], 5)", "expect": {"refusals": ["type_mismatch"]}},
+    {"id": "search-007", "about": "A query vector of the declared dimension", "query": "g.V().hasLabel('document').vectorSearch('embedding', [0.1, -0.2, 0.3, 0.4], 5)", "expect": {"ok": true}},
+    {"id": "search-008", "about": "vectorSearch needs a vector property", "query": "g.V().hasLabel('document').vectorSearch('content', [1, 2, 3, 4], 5)", "expect": {"refusals": ["type_mismatch"]}},
+    {"id": "search-009", "about": "An empty query vector", "query": "g.V().vectorSearch('embedding', [], 5)", "expect": {"refusals": ["type_mismatch"]}},
+    {"id": "search-010", "about": "k of 0", "query": "g.V().semanticSearch('bio', 'x', 0)", "expect": {"refusals": ["type_mismatch"]}},
+    {"id": "search-011", "about": "A negative k", "query": "g.V().textSearch('content', 'x', -1)", "expect": {"refusals": ["type_mismatch"]}},
+    {"id": "search-012", "about": "A search in the middle of a traversal", "query": "g.V().has('person', 'name', 'Ana').out('authored').semanticSearch('content', $q, 3).values('title')", "bindings": {"q": "agent memory"}, "expect": {"ok": true}},
+    {"id": "search-013", "about": "Ordering by the score a search gave", "query": "g.V().semanticSearch('bio', 'graphs', 10).order().by(score(), desc).limit(3)", "expect": {"ok": true}},
+    {"id": "search-014", "about": "Searching a property no label has", "query": "g.V().textSearch('summary', 'x')", "expect": {"refusals": ["unknown_property"]}},
+    {"id": "search-015", "about": "A search inside a nested traversal is checked from its traverser", "query": "g.V().hasLabel('person').where(__.out('authored').textSearch('content', 'graphs'))", "expect": {"ok": true}},
+    {"id": "search-016", "about": "A vector parameter takes the declared dimension", "query": "g.V().hasLabel('document').vectorSearch('embedding', $v, 3)", "bindings": {"v": [1, 2, 3]}, "expect": {"refusals": ["type_mismatch"], "parameters": {"v": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}}}},
+    {"id": "search-017", "about": "A semantic search on the person who authored a document", "query": "g.V().hasLabel('document').in('authored').semanticSearch('bio', 'likes graphs', 2)", "expect": {"ok": true}}
+  ]
+}

@@ -1,0 +1,16 @@
+Gremlin++
+Copyright 2026 HarnessRouter
+
+This product includes software developed at
+The Apache Software Foundation (http://www.apache.org/).
+
+grammar/upstream/Gremlin-3.8.3.g4 is Apache TinkerPop 3.8.3's
+gremlin-language/src/main/antlr4/Gremlin.g4, unmodified. grammar/GremlinPP.g4 is derived
+from it; the changes are listed at the top of that file and marked "Gremlin++" where made.
+Apache TinkerPop is licensed under the Apache License, Version 2.0.
+
+The lexer rules of the TinkerPop grammar are themselves derived from the ANTLR grammars-v4
+Java grammars (https://github.com/antlr/grammars-v4).
+
+Apache TinkerPop and Gremlin are trademarks of the Apache Software Foundation. Gremlin++ is
+not affiliated with or endorsed by the Apache Software Foundation.

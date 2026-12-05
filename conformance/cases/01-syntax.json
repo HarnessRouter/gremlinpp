@@ -1,0 +1,32 @@
+{
+  "gremlinpp": "0.1",
+  "area": "Syntax: Gremlin++ reads every traversal of TinkerPop's grammar, plus its own steps; a bare word is not a value.",
+  "schema": null,
+  "cases": [
+    {"id": "syntax-001", "about": "A plain traversal", "query": "g.V().hasLabel('person').out('knows').values('name')", "expect": {"ok": true}},
+    {"id": "syntax-002", "about": "A traversal that walks back", "query": "g.V().has('person','name','marko').out('created').in('created').values('name')", "expect": {"ok": true}},
+    {"id": "syntax-003", "about": "repeat and path", "query": "g.V().repeat(out()).times(2).path()", "expect": {"ok": true}},
+    {"id": "syntax-004", "about": "group by label and count", "query": "g.V().group().by(T.label).by(count())", "expect": {"ok": true}},
+    {"id": "syntax-005", "about": "A filter with a nested traversal and a predicate", "query": "g.V().where(__.out('knows').count().is(gt(2))).values('name')", "expect": {"ok": true}},
+    {"id": "syntax-006", "about": "order, a comparator and limit", "query": "g.V().order().by('name', desc).limit(10)", "expect": {"ok": true}},
+    {"id": "syntax-007", "about": "project with two by() modulators", "query": "g.V().project('n','c').by('name').by(__.out().count())", "expect": {"ok": true}},
+    {"id": "syntax-008", "about": "A bare word where a value goes is a syntax error, pointing at the word", "query": "g.V().has('name', marko)", "expect": {"refusals": ["syntax_error"], "at": {"line": 1, "column": 19}}},
+    {"id": "syntax-009", "about": "An unclosed call", "query": "g.V().has('name'", "expect": {"refusals": ["syntax_error"]}},
+    {"id": "syntax-010", "about": "A request carries one statement", "query": "g.V().count(); g.E().count()", "expect": {"refusals": ["syntax_error"]}},
+    {"id": "syntax-011", "about": "An empty text is no statement", "query": "", "expect": {"refusals": ["syntax_error"]}},
+    {"id": "syntax-012", "about": "A long integer literal is a number", "query": "g.V().limit(10L)", "expect": {"ok": true}},
+    {"id": "syntax-013", "about": "A hexadecimal literal is a number", "query": "g.V().has('n', 0x1F)", "expect": {"ok": true}},
+    {"id": "syntax-014", "about": "An escaped quote inside a string", "query": "g.V().has('name', 'O\\'Brien')", "expect": {"ok": true}},
+    {"id": "syntax-015", "about": "Lambdas are not part of the language", "query": "g.V().map{it.get()}", "expect": {"refusals": ["syntax_error"]}},
+    {"id": "syntax-016", "about": "Words Gremlin++ adds stay usable as map keys", "query": "g.inject([schema: 1, score: 2, semantic: 3])", "expect": {"ok": true}},
+    {"id": "syntax-017", "about": "A terminal step", "query": "g.V().hasLabel('person').toList()", "expect": {"ok": true}},
+    {"id": "syntax-018", "about": "textSearch needs a property and a query", "query": "g.V().textSearch('bio')", "expect": {"refusals": ["syntax_error"]}},
+    {"id": "syntax-019", "about": "vectorSearch takes a list of numbers, not a string", "query": "g.V().vectorSearch('embedding', 'abc', 3)", "expect": {"refusals": ["syntax_error"]}},
+    {"id": "syntax-020", "about": "score() in an order modulator", "query": "g.V().semanticSearch('bio', 'graphs', 5).order().by(score(), desc)", "expect": {"ok": true}},
+    {"id": "syntax-021", "about": "The file step", "query": "g.V().hasLabel('document').file('attachment')", "expect": {"ok": true}},
+    {"id": "syntax-022", "about": "A parameter name starts with a letter or underscore", "query": "g.V().limit($1x)", "expect": {"refusals": ["syntax_error"]}},
+    {"id": "syntax-023", "about": "Search steps work inside anonymous traversals", "query": "g.V().union(__.textSearch('bio', 'graph'), __.semanticSearch('bio', 'graph', 3))", "expect": {"ok": true}},
+    {"id": "syntax-024", "about": "A statement may span lines", "query": "g.V()\n  .hasLabel('person')\n  .values('name')", "expect": {"ok": true}},
+    {"id": "syntax-025", "about": "An error on a later line reports that line", "query": "g.V()\n  .has('name', ana)", "expect": {"refusals": ["syntax_error"], "at": {"line": 2, "column": 16}}}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "gremlinpp": "0.1",
+  "area": "Writes: a new element has a declared label and its required properties; an edge connects labels its schema connects.",
+  "schema": "library",
+  "cases": [
+    {"id": "write-001", "about": "A new vertex with its required property", "query": "g.addV('topic').property('name', 'graphs')", "expect": {"ok": true}},
+    {"id": "write-002", "about": "A new vertex missing a required property", "query": "g.addV('topic')", "expect": {"refusals": ["missing_property"]}},
+    {"id": "write-003", "about": "A default fills a property that is not required", "query": "g.addV('document').property('title', 'Notes')", "expect": {"ok": true}},
+    {"id": "write-004", "about": "An undeclared label", "query": "g.addV('book').property('title', 'x')", "expect": {"refusals": ["unknown_label"]}},
+    {"id": "write-005", "about": "Every element has a declared label", "query": "g.addV()", "expect": {"refusals": ["unknown_label"]}},
+    {"id": "write-006", "about": "A value of the wrong type", "query": "g.addV('document').property('title', 'T').property('pages', 'x')", "expect": {"refusals": ["type_mismatch"]}},
+    {"id": "write-007", "about": "An undeclared property", "query": "g.addV('topic').property('name', 'x').property('color', 'red')", "expect": {"refusals": ["unknown_property"]}},
+    {"id": "write-008", "about": "An edge between labels its schema connects", "query": "g.V().has('person', 'name', 'Ana').addE('authored').to(__.V().has('document', 'title', 'Notes'))", "expect": {"ok": true}},
+    {"id": "write-009", "about": "An edge between labels its schema does not connect", "query": "g.V().has('person', 'name', 'Ana').addE('cites').to(__.V().hasLabel('document'))", "expect": {"refusals": ["invalid_connection"]}},
+    {"id": "write-010", "about": "An edge from the traversal source, with both ends", "query": "g.addE('knows').from(__.V().has('person', 'name', 'Ana')).to(__.V().has('person', 'name', 'Ben'))", "expect": {"ok": true}},
+    {"id": "write-011", "about": "An edge from the traversal source to the wrong label", "query": "g.addE('knows').from(__.V().hasLabel('person')).to(__.V().hasLabel('topic'))", "expect": {"refusals": ["invalid_connection"]}},
+    {"id": "write-012", "about": "An undeclared edge label", "query": "g.V().hasLabel('person').addE('wrote').to(__.V().hasLabel('document'))", "expect": {"refusals": ["unknown_label"]}},
+    {"id": "write-013", "about": "Updating a property from a parameter", "query": "g.V().has('person', 'name', 'Ana').property('email', $e)", "bindings": {"e": "ana@example.com"}, "expect": {"ok": true, "parameters": {"e": {"type": "string"}}}},
+    {"id": "write-014", "about": "Dropping matching vertices", "query": "g.V().has('topic', 'name', 'old').drop()", "expect": {"ok": true}},
+    {"id": "write-015", "about": "An edge with its own property", "query": "g.V().has('person', 'name', 'Ana').addE('knows').to(__.V().has('person', 'name', 'Ben')).property('since', '2020-01-01')", "expect": {"ok": true}}
+  ]
+}

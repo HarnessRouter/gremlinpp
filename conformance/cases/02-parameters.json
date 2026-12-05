@@ -1,0 +1,188 @@
+{
+  "gremlinpp": "0.1",
+  "area": "Parameters: $name values are bound after parsing, typed by where they are used; a value is never query text.",
+  "schema": null,
+  "cases": [
+    {
+      "id": "param-001",
+      "about": "Parameters are listed with the JSON Schema their value must meet; without a schema a has() value may be anything",
+      "query": "g.V().has('person','email',$email).limit($n)",
+      "expect": {
+        "ok": true,
+        "parameters": {
+          "email": {},
+          "n": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
+      "id": "param-002",
+      "about": "A search's k must be a positive integer, and its query a string",
+      "query": "g.V().semanticSearch('bio', $q, $k)",
+      "expect": {
+        "ok": true,
+        "parameters": {
+          "q": {
+            "type": "string"
+          },
+          "k": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "param-003",
+      "about": "A parameter with no value in the bindings",
+      "query": "g.V().limit($n)",
+      "bindings": {},
+      "expect": {
+        "refusals": [
+          "unbound_parameter"
+        ]
+      }
+    },
+    {
+      "id": "param-004",
+      "about": "A value of the wrong type",
+      "query": "g.V().limit($n)",
+      "bindings": {
+        "n": "10"
+      },
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "param-005",
+      "about": "A value of the right type",
+      "query": "g.V().limit($n)",
+      "bindings": {
+        "n": 10
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "param-006",
+      "about": "k of 0 is refused, not replaced",
+      "query": "g.V().semanticSearch('bio', $q, $k)",
+      "bindings": {
+        "q": "graphs",
+        "k": 0
+      },
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "param-007",
+      "about": "A string value that looks like query text is only a string",
+      "query": "g.V().has('name', $name)",
+      "bindings": {
+        "name": "x').drop().V('"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "param-008",
+      "about": "Bindings the statement does not use are ignored",
+      "query": "g.V().limit($n)",
+      "bindings": {
+        "n": 3,
+        "unused": true
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "param-009",
+      "about": "A vector parameter without a schema is a non-empty list of numbers",
+      "query": "g.V().vectorSearch('embedding', $v, 3)",
+      "bindings": {
+        "v": []
+      },
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ],
+        "parameters": {
+          "v": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "param-010",
+      "about": "A label can be a parameter",
+      "query": "g.V().hasLabel($label)",
+      "bindings": {
+        "label": "person"
+      },
+      "expect": {
+        "ok": true,
+        "parameters": {
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "param-011",
+      "about": "One parameter used twice must satisfy both uses",
+      "query": "g.V().limit($n).range(0, $n)",
+      "bindings": {
+        "n": 2
+      },
+      "expect": {
+        "ok": true,
+        "parameters": {
+          "n": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
+      "id": "param-012",
+      "about": "A parameter goes only where the grammar takes a variable: coin() takes a number literal",
+      "query": "g.V().coin($p)",
+      "expect": {
+        "refusals": [
+          "syntax_error"
+        ]
+      }
+    },
+    {
+      "id": "param-013",
+      "about": "A parameter named like a built-in name is still unbound when the bindings lack it",
+      "query": "g.V().limit($constructor)",
+      "bindings": {},
+      "expect": {
+        "refusals": [
+          "unbound_parameter"
+        ]
+      }
+    }
+  ]
+}
