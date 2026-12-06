@@ -40,7 +40,7 @@
             <p>Gremlin++ keeps all of that, and adds three layers an agent needs:</p>
             <ul class="layer-list">
               <li><a href="#schema"><strong>Graph Schema.</strong></a> The graph declares its labels, properties, types, indexes and connections before data is written.</li>
-              <li><a href="#fusion"><strong>Graph Traversal Fusion.</strong></a> Text, semantic and vector search are steps, so structure and meaning meet in one traversal.</li>
+              <li><a href="#fusion"><strong>Graph Traversal Fusion.</strong></a> Full-text, semantic and vector search are steps, so structure and meaning meet in one traversal.</li>
               <li><a href="#files"><strong>Files in the Graph.</strong></a> A file is a typed value of a vertex or an edge, reached by walking the graph.</li>
             </ul>
             <p>Two things sit on top for agents: <code>$name</code> parameters, typed and bound after parsing so a value can never become query text, and refusals that name one kind from a closed set, with a position and a hint an agent can act on.</p>
@@ -241,7 +241,7 @@
           </div>
           <div class="col-lg-6 feature-text">
             <h2 id="fusion-title">Graph Traversal Fusion</h2>
-            <p>In Gremlin++, search is not a separate query. <code>textSearch</code>, <code>semanticSearch</code> and <code>vectorSearch</code> are steps, like <code>out()</code> or <code>has()</code>, and they can stand anywhere in a traversal, including inside a nested one.</p>
+            <p>In Gremlin++, search is not a separate query. Full-text search (<code>textSearch</code>), semantic search (<code>semanticSearch</code>) and vector search (<code>vectorSearch</code>) are steps, like <code>out()</code> or <code>has()</code>, and they can stand anywhere in a traversal, including inside a nested one.</p>
             <p>A search step works on the traversers that reach it. It scores each one's element for relevance, keeps the top <code>k</code> in score order, and gives each kept traverser a score. One traversal can follow the structure of the graph and rank by meaning, in whatever order the question asks for.</p>
           </div>
         </div>
@@ -263,7 +263,7 @@
         <div class="row alt-row alt-row-reverse">
           <div class="col-lg-6 alt-text">
             <h3>Words, vectors and the score</h3>
-            <p><code>textSearch</code> matches the words of a query against a property with a fulltext index, and its <code>k</code> is optional. <code>vectorSearch</code> compares a vector you pass with a <code>vector(n)</code> property, and the vector must hold <code>n</code> numbers. Every search step gives the traversers it keeps a score, and <code>score()</code> reads it: <code>order().by(score(), desc)</code> sorts by relevance, and <code>project()</code> can return the score next to the data.</p>
+            <p><code>textSearch</code> is full-text search: it matches the words of a query against a property with a fulltext index, and its <code>k</code> is optional. <code>vectorSearch</code> compares a vector you pass with a <code>vector(n)</code> property, and the vector must hold <code>n</code> numbers. Every search step gives the traversers it keeps a score, and <code>score()</code> reads it: <code>order().by(score(), desc)</code> sorts by relevance, and <code>project()</code> can return the score next to the data.</p>
           </div>
           <div class="col-lg-6 alt-code">
             <figure class="code-box"><pre class="code" data-lang="gpp" data-check="ok"><code>g.V().hasLabel('document')

@@ -23,7 +23,7 @@ before data is written.
 
 | Addition | In short | Part |
 |---|---|---|
-| Search inside traversals | `textSearch`, `semanticSearch` and `vectorSearch` are steps. Each is evaluated over the traversers that reach it, keeps the most relevant k, and gives each kept traverser a score that `score()` reads. | [5](05-search.md) |
+| Search inside traversals | Full-text search (`textSearch`), semantic search (`semanticSearch`) and vector search (`vectorSearch`) are steps. Each is evaluated over the traversers that reach it, keeps the most relevant k, and gives each kept traverser a score that `score()` reads. | [5](05-search.md) |
 | Typed parameters | `$name` stands for a value bound after parsing. Its type comes from where it is used and from the schema. A bare word is a syntax error. | [6](06-parameters.md) |
 | Structured refusals | Every rejection has one kind from a closed set, a position when it has one, and a hint. | [7](07-refusals.md) |
 | A schema in the language | `schema.vertexLabel(...)` and `schema.edgeLabel(...)` statements declare labels, typed properties, indexes and edge connections. They map one to one onto a canonical JSON form. | [3](03-schema.md) |
