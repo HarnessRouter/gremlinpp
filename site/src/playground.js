@@ -113,7 +113,7 @@ function init() {
       return `<li class="refusal"><div class="refusal-head"><code class="kind">${escapeHtml(f.kind)}</code>${pos}</div>` +
         `<p class="msg">${escapeHtml(f.message)}</p>${excerpt}${hint}</li>`;
     });
-    return `<h4 class="pg-sub">Refusals</h4><ol class="refusals">${items.join("")}</ol>`;
+    return `<h3 class="pg-sub">Refusals</h3><ol class="refusals">${items.join("")}</ol>`;
   }
 
   function renderParameters(r) {
@@ -130,7 +130,7 @@ function init() {
       body = `<div class="table-wrap"><table class="params"><thead><tr><th scope="col">Name</th><th scope="col">Type</th>` +
         `<th scope="col">JSON Schema</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
     }
-    return `<h4 class="pg-sub">Parameters</h4>${body}`;
+    return `<h3 class="pg-sub">Parameters</h3>${body}`;
   }
 
   function load(example) {
