@@ -1,6 +1,6 @@
 # 5. Search
 
-Gremlin++ has three search steps. Each one is a traversal step like any other: it can come first, follow a hop or
+Gremlin++ has three search steps: full-text search (`textSearch`), semantic search (`semanticSearch`) and vector search (`vectorSearch`). Each one is a traversal step like any other: it can come first, follow a hop or
 sit inside an anonymous traversal, and it works on the traversers that reach it.
 
 ```groovy
@@ -15,7 +15,7 @@ g.V().has('person', 'name', 'Ana')
 
 | Step | Keeps | Needs |
 |---|---|---|
-| `textSearch(key, query)`<br>`textSearch(key, query, k)` | elements whose `key` matches the words of `query` | `key` is a `string` property with `.index(fulltext)` |
+| `textSearch(key, query)`<br>`textSearch(key, query, k)` | full-text search: elements whose `key` matches the words of `query` | `key` is a `string` property with `.index(fulltext)` |
 | `semanticSearch(key, text, k)` | the `k` elements whose `key` is closest in meaning to `text` | `key` is a `string` property with `.index(semantic, ...)` |
 | `vectorSearch(key, vector, k)` | the `k` elements whose `key` is closest to `vector` | `key` is a `vector(n)` property, and `vector` has `n` numbers |
 

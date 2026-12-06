@@ -15,7 +15,7 @@ g.V().has('person', 'email', $email)
      .values('title')
 ```
 
-- **Search inside traversals.** `textSearch`, `semanticSearch` and `vectorSearch` are steps. Each one ranks the
+- **Search inside traversals.** Full-text (`textSearch`), semantic (`semanticSearch`) and vector (`vectorSearch`) search are steps. Each one ranks the
   traversers that reach it and keeps the best k: here, the best of Ana's documents, not the best in the graph.
   `score()` reads the relevance.
 - **Typed parameters.** `$email` and `$question` are bound after parsing, so a value can never become query text. The
