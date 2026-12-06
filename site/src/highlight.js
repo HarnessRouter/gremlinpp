@@ -106,6 +106,52 @@ export function highlightJsonBlock(text) {
     .join("");
 }
 
+// Host-language snippets (TypeScript, Python): keywords, strings, comments, numbers and calls.
+const HOST_KEYWORDS = {
+  ts: new Set(["import", "from", "const", "let", "for", "of", "if", "else", "return", "await", "async", "new", "export",
+    "function", "true", "false", "null", "undefined"]),
+  py: new Set(["from", "import", "for", "in", "if", "not", "else", "return", "def", "True", "False", "None", "and", "or"]),
+};
+const HOST = {
+  ts: [["t-com", /^\/\/[^\n]*/], ["t-str", /^"(?:[^"\\\n]|\\.)*"/], ["t-str", /^'(?:[^'\\\n]|\\.)*'/], ["t-str", /^`[^`]*`/]],
+  py: [["t-com", /^#[^\n]*/], ["t-str", /^"(?:[^"\\\n]|\\.)*"/], ["t-str", /^'(?:[^'\\\n]|\\.)*'/]],
+};
+
+/** Colour a TypeScript or Python snippet. */
+export function highlightHost(text, lang) {
+  const rules = [
+    ...HOST[lang],
+    ["t-num", /^\d+(?:\.\d+)?/],
+    ["word", /^[A-Za-z_$][A-Za-z0-9_$]*/],
+    ["t-punc", /^[.,()[\]{};:=+<>!]/],
+    ["space", /^\s+/],
+    ["other", /^[^\s]/],
+  ];
+  let out = "";
+  let rest = String(text);
+  while (rest.length) {
+    for (const [cls, re] of rules) {
+      const m = re.exec(rest);
+      if (!m) continue;
+      const tok = m[0];
+      rest = rest.slice(tok.length);
+      if (cls === "word") {
+        if (HOST_KEYWORDS[lang].has(tok)) out += span("t-kw", tok);
+        else if (/^\s*\(/.test(rest)) out += span("t-step", tok);
+        else out += escapeHtml(tok);
+      } else if (cls === "space" || cls === "other") {
+        out += escapeHtml(tok);
+      } else {
+        out += span(cls, tok);
+      }
+      break;
+    }
+  }
+  return out;
+}
+
 export function highlight(text, lang) {
-  return lang === "json" ? highlightJson(text) : highlightGpp(text);
+  if (lang === "json") return highlightJson(text);
+  if (lang === "ts" || lang === "py") return highlightHost(text, lang);
+  return highlightGpp(text);
 }

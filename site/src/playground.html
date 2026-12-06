@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playground · Gremlin++</title>
+  <meta name="description" content="Check a Gremlin++ statement in your browser with the TypeScript reference parser: refusals with their kind, position and hint, and each parameter's JSON Schema.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gremlin++">
+  <meta property="og:title" content="Gremlin++ Playground">
+  <meta property="og:description" content="Check a Gremlin++ statement in your browser with the reference parser.">
+  <meta name="twitter:card" content="summary">
+  {{head-common}}
+  <script src="assets/playground.js?v={{build-id}}" defer></script>
+</head>
+<body>
+{{header}}
+  <main id="main">
+    <section class="sec-pad" aria-labelledby="page-title">
+      <div class="container">
+        <div class="intro">
+          <h1 id="page-title">Playground</h1>
+          <p class="intro-sub">Check a Gremlin++ statement with the TypeScript reference parser. It runs in this page, checks as you type, and keeps working offline.</p>
+        </div>
+
+        <div class="playground" id="playground-app">
+          <div class="chips" role="group" aria-label="Examples">
+            <span class="label chips-label">Examples</span>
+            {{chips}}
+          </div>
+          <div class="pg-grid">
+            <form class="card pg-in" id="pg-form" novalidate>
+              <div class="field">
+                <label class="field-label" for="pg-statement">Statement</label>
+                <textarea class="input input-code" id="pg-statement" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+              </div>
+              <div class="field">
+                <label class="field-label" for="pg-schema">Schema</label>
+                <div class="select-wrap">
+                  <select class="input" id="pg-schema">
+                    <option value="library">Library example</option>
+                    <option value="none">No schema</option>
+                  </select>
+                </div>
+                <details class="schema-text">
+                  <summary>Show the library schema</summary>
+                  <pre class="code code-plain" data-lang="gpp"><code>{{library-text}}</code></pre>
+                </details>
+              </div>
+              <div class="field">
+                <label class="field-label" for="pg-bindings">Bindings <span class="field-opt">optional</span></label>
+                <textarea class="input input-code" id="pg-bindings" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="pg-bindings-help pg-bindings-error"></textarea>
+                <p class="field-help" id="pg-bindings-help">A JSON object of parameter values. Leave it empty to list the parameters without checking them.</p>
+                <p class="field-error" id="pg-bindings-error" hidden></p>
+              </div>
+            </form>
+
+            <section class="card pg-out" aria-labelledby="pg-out-title">
+              <div class="card-bar">
+                <h2 class="label" id="pg-out-title">Result</h2>
+                <span class="pill pill-idle" id="pg-status">Loading</span>
+              </div>
+              <div class="pg-result" id="pg-result" aria-live="polite">
+                <noscript><p class="pg-note">The checker needs JavaScript. Everything runs in this page.</p></noscript>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+{{footer}}
+</body>
+</html>
