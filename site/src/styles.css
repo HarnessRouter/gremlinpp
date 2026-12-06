@@ -694,7 +694,8 @@ p .pill {
 }
 
 .banner {
-  aspect-ratio: 3 / 1;
+  /* the banner image's own ratio, so nothing in it is cropped */
+  aspect-ratio: 1536 / 590;
 }
 
 .intro {

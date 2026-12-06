@@ -278,6 +278,9 @@ for (const page of PAGES) {
   for (const [, tag] of html.matchAll(/(<img\b[^>]*>)/g)) if (!/\balt="/.test(tag)) fail(`${page.file}: an image has no alt text: ${tag}`);
   const h1s = (html.match(/<h1[\s>]/g) ?? []).length;
   if (h1s !== 1) fail(`${page.file} has ${h1s} h1 headings; a page has one`);
+  // Every image link carries its file's content hash, so a changed picture is never served from a browser's cache.
+  html = html.replace(/(src|href)="img\/([^"?]+)"/g, (_m, attr, f) =>
+    images.has(f) ? `${attr}="img/${f}?v=${createHash("sha256").update(readFileSync(join(SRC, "img", f))).digest("hex").slice(0, 10)}"` : _m);
   writeFileSync(join(DIST, page.file), html);
 }
 
