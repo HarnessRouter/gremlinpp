@@ -1,6 +1,6 @@
 # Gremlin++
 
-**An agent-native graph vector query language.** Gremlin++ is [Apache TinkerPop](https://tinkerpop.apache.org/)'s Gremlin with
+**An agent-native graph vector query language.** Gremlin++ is [Apache TinkerPop](https://tinkerpop.apache.org/)'s [Gremlin](https://tinkerpop.apache.org/gremlin.html) with
 four additions:
 - search that runs inside a traversal;
 - typed parameters;
