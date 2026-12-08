@@ -172,7 +172,7 @@ const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   name: "Gremlin++",
-  description: "An agent-native vector graph query language that builds on Apache TinkerPop's Gremlin, with a schema, search fused into traversals, and files.",
+  description: "An agent-native graph vector query language that builds on Apache TinkerPop's Gremlin, with a schema, search fused into traversals, and files.",
   codeRepository: REPO,
   license: "https://www.apache.org/licenses/LICENSE-2.0",
   url: SITE_URL,

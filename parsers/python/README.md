@@ -1,6 +1,6 @@
 # gremlinpp
 
-The reference parser and validator for [Gremlin++](../../spec/) 0.1, an agent-native vector graph query language, in Python.
+The reference parser and validator for [Gremlin++](../../spec/) 0.1, an agent-native graph vector query language, in Python.
 It behaves like the TypeScript package in [../typescript](../typescript): the same refusal kinds, the same canonical
 schema JSON and the same parameter JSON Schemas, checked by the same conformance suite.
 
