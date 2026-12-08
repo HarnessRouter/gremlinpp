@@ -25,6 +25,7 @@ const DIST = join(SITE, "dist");
 const ASSETS = join(DIST, "assets");
 const PARSER = join(ROOT, "parsers", "typescript");
 const REPO = "https://github.com/HarnessRouter/gremlinpp";
+const SITE_URL = "https://gremlinpp.org/";
 const PAGES = [
   { file: "index.html", id: "index" },
   { file: "playground.html", id: "playground" },
@@ -171,9 +172,10 @@ const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   name: "Gremlin++",
-  description: "An agent-native graph query language that builds on Apache TinkerPop's Gremlin, with a schema, search fused into traversals, and files.",
+  description: "An agent-native vector graph query language that builds on Apache TinkerPop's Gremlin, with a schema, search fused into traversals, and files.",
   codeRepository: REPO,
   license: "https://www.apache.org/licenses/LICENSE-2.0",
+  url: SITE_URL,
   creator: { "@type": "Organization", name: "HarnessRouter", url: "https://harnessrouter.ai" },
 }).replace(/</g, "\\u003c");
 
