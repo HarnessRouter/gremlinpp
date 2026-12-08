@@ -1,7 +1,7 @@
 {
   "name": "@gremlinpp/parser",
   "version": "0.1.0",
-  "description": "Reference parser and validator for Gremlin++, an agent-native vector graph query language.",
+  "description": "Reference parser and validator for Gremlin++, an agent-native graph vector query language.",
   "license": "Apache-2.0",
   "type": "module",
   "main": "dist/index.js",
