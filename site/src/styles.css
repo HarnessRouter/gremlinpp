@@ -1259,6 +1259,24 @@ p .pill {
   text-align: center;
 }
 
+/* A link inside running text is underlined, so it never reads by colour alone. */
+.intro-sub a,
+.feature-text p a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-about p a {
+  text-decoration: underline;
+  text-decoration-color: rgba(244, 244, 246, 0.3);
+  text-underline-offset: 3px;
+}
+
+.footer-about p a:hover {
+  color: #9db2ff;
+}
+
 /* ---------- Trademarks ---------- */
 .legal {
   max-width: 760px;
