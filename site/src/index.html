@@ -51,25 +51,36 @@
       </div>
     </section>
 
-    <!-- Carousel: Gremlin, one traversal at a time -->
-    <section class="sec-pad band-dark" aria-label="Gremlin traversals, explained line by line">
+    <!-- Carousel: what Gremlin++ adds to Gremlin, one example at a time -->
+    <section class="sec-pad band-dark" aria-label="What Gremlin++ adds to Gremlin, one example at a time">
       <div class="container">
-        <div class="carousel" id="tour" aria-roledescription="carousel" aria-label="Six traversals on the library schema">
+        <div class="carousel" id="tour" aria-roledescription="carousel" aria-label="Six examples of what Gremlin++ adds to Gremlin">
           <div class="carousel-inner">
             <div class="carousel-item is-active" id="slide-1" role="group" aria-roledescription="slide" aria-label="1 of 6">
               <div class="row">
                 <div class="col-lg-6">
-                  <figure class="code-box"><pre class="code" data-lang="gpp" data-check="ok"><code>g.V().has('person', 'name', 'Ana')
-  .out('knows')
-  .values('name')</code></pre></figure>
+                  <figure class="code-box"><span class="pp-badge">++</span><pre class="code" data-lang="gpp" data-check="schema"><code>schema.vertexLabel('person')
+  .property('name', string).required();
+
+schema.vertexLabel('document')
+  .property('title', string).required()
+  .property('content', string)
+    .index(fulltext)
+    .index(semantic, 768)
+  .property('embedding', vector(4))
+  .property('attachment', file);
+
+schema.edgeLabel('authored')
+  .connect('person', 'document');</code></pre></figure>
                 </div>
                 <div class="col-lg-6 slide-text">
-                  <h3 class="slide-title">Who does Ana know?</h3>
+                  <h3 class="slide-title">Schema: declare the graph before you write to it.</h3>
                   <ol class="slide-steps">
-                    <li>Start from every vertex in the graph with <code>V()</code>.</li>
-                    <li>Filter: <code>has()</code> keeps only the person named Ana.</li>
-                    <li>Hop: <code>out('knows')</code> moves each traverser along a <em>knows</em> edge to the person at the other end.</li>
-                    <li>Read: <code>values('name')</code> turns each of those people into their name.</li>
+                    <li>Gremlin has no schema. In Gremlin<span class="pp">++</span> it is part of the language: <code>vertexLabel()</code> declares a kind of vertex and its typed properties, and <code>required()</code> means every person has a name.</li>
+                    <li><code>index(fulltext)</code> and <code>index(semantic, 768)</code> make a document's content searchable by its words and by its meaning.</li>
+                    <li><code>vector(4)</code> and <code>file</code> are types, like <code>string</code>: a vector of four numbers, and a file. Real embeddings are longer; four keeps the examples short.</li>
+                    <li><code>edgeLabel()</code> with <code>connect()</code> says an <em>authored</em> edge joins a person to a document.</li>
+                    <li>Every statement is checked against the schema. A typo such as <code>values('titel')</code> is refused with <code>unknown_property</code> and the hint “Did you mean 'title'?”.</li>
                   </ol>
                 </div>
               </div>
@@ -77,89 +88,25 @@
             <div class="carousel-item" id="slide-2" role="group" aria-roledescription="slide" aria-label="2 of 6">
               <div class="row">
                 <div class="col-lg-6">
-                  <figure class="code-box"><pre class="code" data-lang="gpp" data-check="ok"><code>g.V().has('person', 'name', 'Ana')
-  .out('knows')
-  .out('knows')
-  .has('name', neq('Ana'))
-  .dedup()
-  .values('name')</code></pre></figure>
+                  <figure class="code-box"><span class="pp-badge">++</span><pre class="code" data-lang="gpp" data-check="ok"><code>g.V().hasLabel('document')
+  .textSearch('title',
+      'graph schema', 5)
+  .project('title', 'score')
+    .by('title')
+    .by(score())</code></pre></figure>
                 </div>
                 <div class="col-lg-6 slide-text">
-                  <h3 class="slide-title">Who do Ana's friends know?</h3>
+                  <h3 class="slide-title">Full-text search: which five titles best match “graph schema”?</h3>
                   <ol class="slide-steps">
-                    <li>Start at Ana.</li>
-                    <li>Hop to the people she knows, then hop again to the people they know.</li>
-                    <li>Ana is a friend of her friends, so a filter with the predicate <code>neq()</code> drops her.</li>
-                    <li>Two friends can know the same person, who then arrives twice. <code>dedup()</code> lets each person through once.</li>
-                    <li>Read the names.</li>
+                    <li>Start at every document: <code>hasLabel()</code> filters by label.</li>
+                    <li>The <code>++</code> step <code>textSearch()</code> keeps the documents whose title matches the words, five at most, best match first. A title with none of the words is dropped.</li>
+                    <li><code>project()</code> builds a map for each document, and each <code>by()</code> fills one key.</li>
+                    <li><code>score()</code> reads the relevance the search gave each one.</li>
                   </ol>
                 </div>
               </div>
             </div>
             <div class="carousel-item" id="slide-3" role="group" aria-roledescription="slide" aria-label="3 of 6">
-              <div class="row">
-                <div class="col-lg-6">
-                  <figure class="code-box"><pre class="code" data-lang="gpp" data-check="ok"><code>g.V().hasLabel('person')
-  .group()
-    .by('name')
-    .by(out('authored').count())</code></pre></figure>
-                </div>
-                <div class="col-lg-6 slide-text">
-                  <h3 class="slide-title">How many documents has each person written?</h3>
-                  <ol class="slide-steps">
-                    <li>Start at every person.</li>
-                    <li><code>group()</code> is a reducing barrier: it waits for every traverser, then emits a single map.</li>
-                    <li>The first <code>by()</code> chooses the key: each person's name.</li>
-                    <li>The second <code>by()</code> chooses the value: a nested traversal that walks to the person's documents and counts them.</li>
-                  </ol>
-                </div>
-              </div>
-            </div>
-            <div class="carousel-item" id="slide-4" role="group" aria-roledescription="slide" aria-label="4 of 6">
-              <div class="row">
-                <div class="col-lg-6">
-                  <figure class="code-box"><pre class="code" data-lang="gpp" data-check="ok"><code>g.V().has('document', 'title', 'Notes')
-  .repeat(out('cites'))
-    .times(2)
-    .emit()
-  .dedup()
-  .values('title')</code></pre></figure>
-                </div>
-                <div class="col-lg-6 slide-text">
-                  <h3 class="slide-title">What does Notes cite, directly or one step removed?</h3>
-                  <ol class="slide-steps">
-                    <li>Start at the document titled Notes.</li>
-                    <li><code>repeat()</code> runs its nested traversal again and again, each time following <em>cites</em> edges one hop further.</li>
-                    <li><code>times(2)</code> stops the loop after two hops.</li>
-                    <li><code>emit()</code> releases a traverser after every hop, so documents one and two hops away both come out.</li>
-                    <li>Keep each document once and read its title.</li>
-                  </ol>
-                </div>
-              </div>
-            </div>
-            <div class="carousel-item" id="slide-5" role="group" aria-roledescription="slide" aria-label="5 of 6">
-              <div class="row">
-                <div class="col-lg-6">
-                  <figure class="code-box"><pre class="code" data-lang="gpp" data-check="ok"><code>g.V().has('person', 'name', 'Ana')
-  .addE('authored')
-    .to(addV('document')
-      .property('title', 'Field notes')
-      .property('pages', 12))
-    .property('role', 'author')</code></pre></figure>
-                </div>
-                <div class="col-lg-6 slide-text">
-                  <h3 class="slide-title">Add a document and record that Ana wrote it.</h3>
-                  <ol class="slide-steps">
-                    <li>Start at Ana.</li>
-                    <li><code>addE('authored')</code> creates an edge that leaves her.</li>
-                    <li><code>to()</code> names the edge's other end: a new document, made by <code>addV()</code> with a title and a page count.</li>
-                    <li>The last <code>property()</code> belongs to the edge: Ana's role.</li>
-                    <li>The schema checks every label, property and value type, and that <em>authored</em> may join a person to a document.</li>
-                  </ol>
-                </div>
-              </div>
-            </div>
-            <div class="carousel-item" id="slide-6" role="group" aria-roledescription="slide" aria-label="6 of 6">
               <div class="row">
                 <div class="col-lg-6">
                   <figure class="code-box"><span class="pp-badge">++</span><pre class="code" data-lang="gpp" data-check="ok"><code>g.V().has('person', 'name', 'Ana')
@@ -169,24 +116,90 @@
   .values('title')</code></pre></figure>
                 </div>
                 <div class="col-lg-6 slide-text">
-                  <h3 class="slide-title">Which three of Ana's documents are most about agent memory?</h3>
+                  <h3 class="slide-title">Semantic search: which three of Ana's documents are most about agent memory?</h3>
                   <ol class="slide-steps">
-                    <li>Start at Ana and walk to the documents she authored.</li>
-                    <li>The <code>++</code> step: <code>semanticSearch()</code> scores only those traversers by how close their content is in meaning to “agent memory”.</li>
-                    <li>It keeps the best three, most relevant first, and each one carries its score.</li>
-                    <li>Read the titles.</li>
+                    <li>Start at Ana and hop along <em>authored</em> edges to the documents she wrote.</li>
+                    <li>The <code>++</code> step <code>semanticSearch()</code> scores only those documents by how close their content is in meaning to “agent memory”, even when the words differ.</li>
+                    <li>It keeps the best three: the best of Ana's documents, not the best in the graph.</li>
+                    <li>Read the titles, most relevant first.</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+            <div class="carousel-item" id="slide-4" role="group" aria-roledescription="slide" aria-label="4 of 6">
+              <div class="row">
+                <div class="col-lg-6">
+                  <figure class="code-box"><span class="pp-badge">++</span><pre class="code" data-lang="gpp" data-check="ok"><code>g.V().hasLabel('document')
+  .vectorSearch('embedding',
+      [0.12, -0.48, 0.33, 0.91], 5)
+  .out('about')
+  .dedup()
+  .values('name')</code></pre></figure>
+                </div>
+                <div class="col-lg-6 slide-text">
+                  <h3 class="slide-title">Vector search: what are the five documents nearest this vector about?</h3>
+                  <ol class="slide-steps">
+                    <li>Start at every document.</li>
+                    <li>The <code>++</code> step <code>vectorSearch()</code> ranks the documents by how close their <code>embedding</code> is to the vector, and keeps the nearest five.</li>
+                    <li>The schema says <code>embedding</code> is <code>vector(4)</code>, so a vector of any other length is refused before anything runs.</li>
+                    <li>Hop along <em>about</em> edges to the topics. Each topic still carries the score of the document it came from.</li>
+                    <li><code>dedup()</code> lets each topic through once. Read the names.</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+            <div class="carousel-item" id="slide-5" role="group" aria-roledescription="slide" aria-label="5 of 6">
+              <div class="row">
+                <div class="col-lg-6">
+                  <figure class="code-box"><span class="pp-badge">++</span><pre class="code" data-lang="gpp" data-check="ok"><code>g.V().has('person', 'name', 'Ana')
+  .out('authored')
+  .has('attachment')
+  .project('title', 'file')
+    .by('title')
+    .by(file('attachment'))</code></pre></figure>
+                </div>
+                <div class="col-lg-6 slide-text">
+                  <h3 class="slide-title">Files: which files are attached to Ana's documents?</h3>
+                  <ol class="slide-steps">
+                    <li>Start at Ana and walk to the documents she wrote.</li>
+                    <li><code>has('attachment')</code> keeps the documents that have a file.</li>
+                    <li><code>project()</code> builds a map for each document: its title and its file.</li>
+                    <li>The <code>++</code> step <code>file()</code> maps a document to its file: at least its <code>name</code>, <code>mediaType</code> and <code>size</code>. A file is a typed value declared in the schema and reached by walking the graph, like any other property.</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+            <div class="carousel-item" id="slide-6" role="group" aria-roledescription="slide" aria-label="6 of 6">
+              <div class="row">
+                <div class="col-lg-6">
+                  <figure class="code-box"><span class="pp-badge">++</span><pre class="code" data-lang="gpp" data-check="ok"><code>g.V().has('person', 'email', $email)
+  .out('knows')
+  .out('authored')
+  .textSearch('content', $words)
+  .semanticSearch('content',
+      $question, 3)
+  .file('attachment')</code></pre></figure>
+                </div>
+                <div class="col-lg-6 slide-text">
+                  <h3 class="slide-title">All together: the three best answers among what a person's friends wrote, as files.</h3>
+                  <ol class="slide-steps">
+                    <li><code>$email</code>, <code>$words</code> and <code>$question</code> are parameters, bound after parsing, so a value can never become query text. The parser types each one from the schema, which turns the statement into an agent tool.</li>
+                    <li>Find the person, hop to the people they know, then to the documents those people wrote.</li>
+                    <li><code>textSearch()</code> keeps only the documents that contain the words.</li>
+                    <li><code>semanticSearch()</code> ranks just those by meaning and keeps the best three. A later search replaces the earlier score.</li>
+                    <li><code>file()</code> returns the files attached to them.</li>
                   </ol>
                 </div>
               </div>
             </div>
           </div>
-          <div class="carousel-indicators" role="group" aria-label="Choose a traversal">
-            <button type="button" aria-controls="slide-1" aria-current="true"><span class="sr-only">Traversal </span>1</button>
-            <button type="button" aria-controls="slide-2"><span class="sr-only">Traversal </span>2</button>
-            <button type="button" aria-controls="slide-3"><span class="sr-only">Traversal </span>3</button>
-            <button type="button" aria-controls="slide-4"><span class="sr-only">Traversal </span>4</button>
-            <button type="button" aria-controls="slide-5"><span class="sr-only">Traversal </span>5</button>
-            <button type="button" aria-controls="slide-6"><span class="sr-only">Traversal </span>6</button>
+          <div class="carousel-indicators" role="group" aria-label="Choose an example">
+            <button type="button" aria-controls="slide-1" aria-current="true"><span class="sr-only">Example </span>1</button>
+            <button type="button" aria-controls="slide-2"><span class="sr-only">Example </span>2</button>
+            <button type="button" aria-controls="slide-3"><span class="sr-only">Example </span>3</button>
+            <button type="button" aria-controls="slide-4"><span class="sr-only">Example </span>4</button>
+            <button type="button" aria-controls="slide-5"><span class="sr-only">Example </span>5</button>
+            <button type="button" aria-controls="slide-6"><span class="sr-only">Example </span>6</button>
           </div>
         </div>
       </div>
