@@ -1,6 +1,6 @@
 # @gremlinpp/parser
 
-The reference parser and validator for [Gremlin++](../../spec/) 0.1, a graph query language for agents.
+The reference parser and validator for [Gremlin++](../../spec/) 0.1, an agent-native vector graph query language.
 
 ```sh
 npm install @gremlinpp/parser

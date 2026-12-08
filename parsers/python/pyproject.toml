@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "gremlinpp"
 version = "0.1.0"
-description = "Reference parser and validator for Gremlin++, an agent-native graph query language."
+description = "Reference parser and validator for Gremlin++, an agent-native vector graph query language."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
