@@ -41,7 +41,7 @@ g.V().has('person', 'email', $email)
 
 | | In a statement | What it gives an agent |
 |---|---|---|
-| **Search inside traversals** | `.textSearch('title', $words, 5)`<br>`.semanticSearch('content', $q, 3)`<br>`.vectorSearch('embedding', $v, 5)` | Full-text, semantic and vector search are steps. Each one ranks the traversers that reach it and keeps the best k: in the example above, the best of Ana's documents, not the best in the graph. `score()` reads the relevance. |
+| **Search inside traversals** | `.textSearch(...)`<br>`.semanticSearch(...)`<br>`.vectorSearch(...)` | Full-text, semantic and vector search are steps. Each one ranks the traversers that reach it and keeps the best k: in the example above, the best of Ana's documents, not the best in the graph. `score()` reads the relevance. |
 | **Typed parameters** | `$email`, `$question` | Values are bound after parsing, so a value can never become query text. The validator returns each parameter's JSON Schema, which turns a template into a typed agent tool. |
 | **Structured refusals** | `unknown_property`, `not_indexed`, `type_mismatch`, ... | A statement that cannot be accepted gets a refusal with a kind from a closed set, the position, and a hint such as "Did you mean 'title'?". An agent decides by `kind` and acts on `hint`. |
 | **Schemaful** | `schema.vertexLabel(...)`<br>`schema.edgeLabel(...)` | Labels, typed properties, search indexes, files and edge connections are declared in the language. A canonical JSON form maps one to one onto that text. |
