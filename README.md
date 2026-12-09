@@ -79,10 +79,26 @@ g.V().hasLabel('document')
        .by(score())
 ```
 
+### Files in the graph
+
+A `file` property holds a file, and is declared in the schema like any other property:
+`.property('attachment', file)`. `file('attachment')` maps each traverser to that file's metadata, with at least its
+`name`, `mediaType` and `size` in bytes. How a file's contents are written or read is up to the implementation.
+
+```groovy
+// The file attached to each of Ana's documents.
+g.V().has('person', 'email', $email)
+     .out('authored')
+     .file('attachment')
+```
+
+`file()` reads only `file` properties: `file('title')` is refused with `type_mismatch` and the hint "Use values() for
+other properties."
+
 ### Typed parameters
 
 `$words` is bound after parsing, so a value can never become query text. The validator returns each parameter's JSON
-Schema, which turns a template into a typed agent tool. For the statement above:
+Schema, which turns a template into a typed agent tool. For the `textSearch` statement above:
 
 ```json
 [{ "name": "words", "type": "string", "schema": { "type": "string" }, "line": 2, "column": 27 }]
