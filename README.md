@@ -39,18 +39,11 @@ g.V().has('person', 'email', $email)
 
 ## What Gremlin++ adds to Gremlin
 
-| | In a statement | What it gives an agent |
-|---|---|---|
-| **Search inside traversals** | `.textSearch(...)`<br>`.semanticSearch(...)`<br>`.vectorSearch(...)` | Full-text, semantic and vector search are steps. Each one ranks the traversers that reach it and keeps the best k: in the example above, the best of Ana's documents, not the best in the graph. `score()` reads the relevance. |
-| **Typed parameters** | `$email`, `$question` | Values are bound after parsing, so a value can never become query text. The validator returns each parameter's JSON Schema, which turns a template into a typed agent tool. |
-| **Structured refusals** | `unknown_property`, `not_indexed`, `type_mismatch`, ... | A statement that cannot be accepted gets a refusal with a kind from a closed set, the position, and a hint such as "Did you mean 'title'?". An agent decides by `kind` and acts on `hint`. |
-| **Schemaful** | `schema.vertexLabel(...)`<br>`schema.edgeLabel(...)` | Labels, typed properties, search indexes, files and edge connections are declared in the language. A canonical JSON form maps one to one onto that text. |
+### A schema that is part of the language
 
-Everything else is Gremlin. The grammar is TinkerPop 3.8.3's `Gremlin.g4` with the additions marked, and every
-traversal that grammar accepts, Gremlin++ accepts, with one exception: a variable in an argument position is a
-`$name` parameter. See [Relation to Gremlin](spec/01-overview.md#13-relation-to-gremlin).
-
-A schema reads like the rest of the language:
+Labels, typed properties, search indexes, files and edge connections are declared with `schema.vertexLabel(...)` and
+`schema.edgeLabel(...)`. A canonical JSON form maps one to one onto that text, and statements are checked against
+it.
 
 ```groovy
 schema.vertexLabel('person')
@@ -64,11 +57,61 @@ schema.vertexLabel('document')
   .property('embedding', vector(4))
   .property('attachment', file);
 
+schema.vertexLabel('topic').property('name', string).required();
+
 schema.edgeLabel('authored').connect('person', 'document');
 ```
 
 Shortened from [`conformance/schemas/library.gpp`](conformance/schemas/library.gpp), the schema most conformance
-cases run against.
+cases run against. The examples below use it.
+
+### Search that runs inside a traversal
+
+Full-text (`textSearch`), semantic (`semanticSearch`) and vector (`vectorSearch`) search are steps. Each one ranks
+the traversers that reach it and keeps the best k: in the first example, the best of Ana's documents, not the best in
+the graph. `score()` reads the relevance.
+
+```groovy
+g.V().hasLabel('document')
+     .textSearch('title', $words, 5)
+     .project('title', 'score')
+       .by('title')
+       .by(score())
+```
+
+### Typed parameters
+
+`$words` is bound after parsing, so a value can never become query text. The validator returns each parameter's JSON
+Schema, which turns a template into a typed agent tool. For the statement above:
+
+```json
+[{ "name": "words", "type": "string", "schema": { "type": "string" }, "line": 2, "column": 27 }]
+```
+
+### Refusals an agent can act on
+
+A statement that cannot be accepted gets a refusal: a kind from a closed set, the position, and a hint. An agent
+decides by `kind` and acts on `hint`. Here, a semantic search on a property with no semantic index:
+
+```groovy
+g.V().hasLabel('topic').semanticSearch('name', $q, 3)
+```
+
+```json
+{
+  "kind": "not_indexed",
+  "message": "semanticSearch needs a semantic index on 'name', and the schema declares none.",
+  "line": 1,
+  "column": 40,
+  "hint": "Declare .property('name', string).index(semantic, <dimensions>)."
+}
+```
+
+### The rest is Gremlin
+
+The grammar is TinkerPop 3.8.3's `Gremlin.g4` with the additions marked. Every traversal that grammar accepts,
+Gremlin++ accepts, with one exception: a variable in an argument position is a `$name` parameter. See
+[Relation to Gremlin](spec/01-overview.md#13-relation-to-gremlin).
 
 ## Quickstart
 
@@ -146,14 +189,15 @@ result.refusals[0].hint  # 'Bind "name" to a string.'
 
 ## What is in this repository
 
-| Path | |
-|---|---|
-| [`spec/`](spec/) | The Gremlin++ 0.1 specification |
-| [`grammar/`](grammar/) | The ANTLR grammar `GremlinPP.g4`, built from TinkerPop 3.8.3's grammar plus the Gremlin++ additions |
-| [`conformance/`](conformance/) | The conformance suite: statements, schemas and the refusals or results each must produce |
-| [`parsers/typescript/`](parsers/typescript/) | `@gremlinpp/parser`, the reference parser and validator for TypeScript and JavaScript |
-| [`parsers/python/`](parsers/python/) | `gremlinpp`, the reference parser and validator for Python |
-| [`site/`](site/) | The website, with an in-browser checker |
+- [`spec/`](spec/): the Gremlin++ 0.1 specification.
+- [`grammar/`](grammar/): the ANTLR grammar `GremlinPP.g4`, built from TinkerPop 3.8.3's grammar plus the Gremlin++
+  additions.
+- [`conformance/`](conformance/): the conformance suite, with the statements, schemas and the refusals or results each
+  must produce.
+- [`parsers/typescript/`](parsers/typescript/): `@gremlinpp/parser`, the reference parser and validator for TypeScript
+  and JavaScript.
+- [`parsers/python/`](parsers/python/): `gremlinpp`, the reference parser and validator for Python.
+- [`site/`](site/): the website, with an in-browser checker.
 
 This repository defines the language and checks statements. It does not run them: that is the job of a graph
 implementation that conforms to the spec.
