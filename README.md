@@ -98,8 +98,11 @@ const { schema } = compileSchema(`
 
 validate("g.V().hasLabel('person').semanticSearch('bio', $q, $k)", { schema });
 // { ok: true, refusals: [],
-//   parameters: [ { name: "q", type: "string", schema: { type: "string" }, line: 1, column: 48 },
-//                 { name: "k", type: "positive integer", schema: { type: "integer", minimum: 1 }, line: 1, column: 52 } ] }
+//   parameters: [
+//     { name: "q", type: "string", schema: { type: "string" },
+//       line: 1, column: 48 },
+//     { name: "k", type: "positive integer", schema: { type: "integer", minimum: 1 },
+//       line: 1, column: 52 } ] }
 
 validate("g.V().hasLabel('person').values('nmae')", { schema }).refusals;
 // [ { kind: "unknown_property", message: "'nmae' is not a property of 'person'.",
