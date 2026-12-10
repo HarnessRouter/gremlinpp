@@ -3,5 +3,29 @@
   "framework": null,
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "gremlinpp.vercel.app"
+        }
+      ],
+      "destination": "https://gremlinpp.org/$1",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "gremlinpp-harnessrouter.vercel.app"
+        }
+      ],
+      "destination": "https://gremlinpp.org/$1",
+      "permanent": true
+    }
+  ]
 }

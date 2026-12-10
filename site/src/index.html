@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gremlin++ · An agent-native graph vector query language</title>
-  <meta name="description" content="Gremlin++ is an agent-native graph vector query language. It builds on Apache TinkerPop's Gremlin the way C++ built on C, and adds a schema, search fused into traversals, and files.">
+  <meta name="description" content="Gremlin++ is an agent-native graph vector query language: Gremlin with a schema, full-text, semantic and vector search inside traversals, and files.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="color-scheme" content="light dark">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Gremlin++">
@@ -12,7 +13,6 @@
   <meta property="og:url" content="https://gremlinpp.org/">
   <link rel="canonical" href="https://gremlinpp.org/">
   <meta property="og:description" content="Gremlin++ is an agent-native graph vector query language. It builds on Gremlin the way C++ built on C: every Gremlin traversal keeps its meaning, and the additions give agents a schema, search fused into traversals, and files.">
-  <meta name="twitter:card" content="summary">
   {{head-common}}
   <script type="application/ld+json">{{json-ld}}</script>
 </head>
@@ -441,6 +441,16 @@ if not result.ok:
         print(r.kind, r.hint)
 # {{snippet-output}}</code></pre></figure>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Frequently Asked Questions -->
+    <section class="sec-pad pt-0" id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <h2 id="faq-title">Frequently Asked Questions</h2>
+        <div class="row facts faq">
+{{faq}}
         </div>
       </div>
     </section>
