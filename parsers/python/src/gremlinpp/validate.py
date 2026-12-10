@@ -137,6 +137,10 @@ _KEEPS = {
     "timeLimit", "hasId", "with", "fail",
 }
 _READS_KEYS = {"values", "properties", "valueMap", "elementMap", "propertyMap"}
+#: The text predicates: they compare text, so the property they test must be a string.
+_TEXT_PREDICATES = {"startingWith", "notStartingWith", "endingWith", "notEndingWith", "containing", "notContaining", "regex", "notRegex"}
+#: The T tokens that test a property, by its key or its value, and never an element.
+_PROPERTY_TOKENS = {"key", "value"}
 
 #: Direction.from is OUT and Direction.to is IN.
 _DIRECTIONS = {"out": "out", "in": "in", "both": "both", "from": "out", "to": "in"}
@@ -217,6 +221,33 @@ def _chain_steps(chain: Any) -> List[ParserRuleContext]:
         c = c.chainedTraversal()
     out.reverse()
     return out
+
+
+def _predicate_name(leaf: ParserRuleContext) -> str:
+    """The name of a predicate, from its rule: traversalPredicate_within is "within"."""
+    return re.sub(r"^traversalPredicate_", "", P.ruleNames[leaf.getRuleIndex()])
+
+
+def _predicate_leaves(p: ParserRuleContext) -> List[ParserRuleContext]:
+    """The predicates a P is made of, with and(), or(), negate() and not() taken apart."""
+    kids = _rules(p)
+    if len(kids) == 1 and kids[0].getRuleIndex() != P.RULE_traversalPredicate:
+        leaf = kids[0]
+        if leaf.getRuleIndex() == P.RULE_traversalPredicate_not:
+            return [x for k in _rules(leaf) for x in _predicate_leaves(k)]
+        return [leaf]
+    return [x for k in kids if k.getRuleIndex() == P.RULE_traversalPredicate for x in _predicate_leaves(k)]
+
+
+def _label_names_of(p: ParserRuleContext) -> Optional[List[str]]:
+    """The labels a label predicate keeps, when it is one within() or eq() of literal names; otherwise None."""
+    kids = _rules(p)
+    if len(kids) != 1 or kids[0].getRuleIndex() == P.RULE_traversalPredicate:
+        return None
+    if _predicate_name(kids[0]) not in ("within", "eq"):
+        return None
+    names = [_str_of(a) for a in _args_of(kids[0])]
+    return names if names and all(n is not None for n in names) else None  # type: ignore[return-value]
 
 
 def _all_variables(node: Any) -> List[ParserRuleContext]:
@@ -310,17 +341,55 @@ class _Checker:
             self._refine(v, Expect("property", props=props, or_list=or_list))
             return
         lit = literal_value(arg)
-        if lit is NOT_PLAIN or lit is None:
+        if lit is not NOT_PLAIN:
+            self._check_literal(props, lit, arg, key)
+
+    def _check_literal(self, props: List[PropertyDef], value: Any, node: ParserRuleContext, key: str) -> None:
+        if value is None or any(value_fits(value, p) for p in props):
             return
-        if not any(value_fits(lit, p) for p in props):
-            self.out.append(
-                refusal(
-                    "type_mismatch",
-                    f"{stringify(lit)} is not {article(' or '.join(describe_type(p) for p in props))}, the type of '{key}'.",
-                    _at(arg),
-                    f"Give '{key}' {article(describe_type(props[0]))} value.",
-                )
+        self.out.append(
+            refusal(
+                "type_mismatch",
+                f"{stringify(value)} is not {article(' or '.join(describe_type(p) for p in props))}, the type of '{key}'.",
+                _at(node),
+                f"Give '{key}' {article(describe_type(props[0]))} value.",
             )
+        )
+
+    def _check_predicate(self, props: Optional[List[PropertyDef]], pred: ParserRuleContext, key: str) -> None:
+        """Check a predicate on a property: each value it compares with fits the property's type, and a text predicate
+        tests a string."""
+        for leaf in _predicate_leaves(pred):
+            name = _predicate_name(leaf)
+            if name in _TEXT_PREDICATES:
+                # Its argument is text whatever the property is, so a parameter here stays a string.
+                if props and not any(p.get("type") == "string" for p in props):
+                    types = " or ".join(describe_type(p) for p in props)
+                    self.out.append(
+                        refusal(
+                            "type_mismatch",
+                            f"{name}() compares text, and '{key}' is {article(types)}.",
+                            _at(leaf),
+                            f"Compare '{key}' with eq(), gt(), between() or within(), or use {name}() on a string property.",
+                        )
+                    )
+                continue
+            if name == "typeOf":
+                continue
+            for v in _all_variables(leaf):
+                self._refine(v, Expect("property", props=props if props is not None else [], or_list=True))
+            if not props:
+                continue
+            for a in _args_of(leaf):
+                if _variable_of(a) is not None:
+                    continue
+                lit = literal_value(a)
+                if lit is NOT_PLAIN:
+                    continue
+                # within(['a', 'b']) takes its values from one list.
+                values = lit if _is_list(lit) and name in ("within", "without") else [lit]
+                for value in values:
+                    self._check_literal(props, value, a, key)
 
     def _narrow(self, ctx: _Ctx, names: List[str], node: ParserRuleContext) -> _Ctx:
         if ctx.kind != "unknown":
@@ -516,15 +585,36 @@ class _Checker:
                 else:
                     edge.to = labels
             elif name == "hasLabel":
-                names = [_str_of(a) for a in args]
+                first = _arg(args, 0)
+                if first is not None and first.getRuleIndex() == P.RULE_traversalPredicate:
+                    names = _label_names_of(first)
+                else:
+                    names = [_str_of(a) for a in args]
                 if names and all(n is not None for n in names):
                     ctx = self._narrow(ctx, names, step)  # type: ignore[arg-type]
             elif name == "has":
                 first = _arg(args, 0)
                 if first is not None and first.getRuleIndex() == P.RULE_traversalT:
-                    label = _str_of(_arg(args, 1)) if re.sub(r"^T\.", "", first.getText()) == "label" else None
-                    if label is not None:
-                        ctx = self._narrow(ctx, [label], step)
+                    token = re.sub(r"^T\.", "", first.getText())
+                    if token == "label":
+                        val = _arg(args, 1)
+                        label = _str_of(val)
+                        if val is not None and val.getRuleIndex() == P.RULE_traversalPredicate:
+                            label_names = _label_names_of(val)
+                        else:
+                            label_names = [label] if label is not None else None
+                        if label_names:
+                            ctx = self._narrow(ctx, label_names, step)
+                    elif token in _PROPERTY_TOKENS and ctx.kind != "unknown":
+                        plural = "vertices" if ctx.kind == "vertex" else "edges"
+                        self.out.append(
+                            refusal(
+                                "type_mismatch",
+                                f"has({token}, ...) tests a property's {token}, and the traverser is on {article(ctx.kind)}.",
+                                _at(first),
+                                f"To filter {plural} by a property, use has('<key>', <value>). To filter their properties, step to them first: properties().has({token}, ...).",
+                            )
+                        )
                     continue
                 rest = args
                 if len(args) == 3:
@@ -538,8 +628,7 @@ class _Checker:
                 props = self.check_key(ctx, key, rest[0])
                 val = _arg(rest, 1)
                 if val is not None and val.getRuleIndex() == P.RULE_traversalPredicate:
-                    for v in _all_variables(val):
-                        self._refine(v, Expect("property", props=props if props is not None else [], or_list=True))
+                    self._check_predicate(props, val, key)
                 else:
                     self._check_value(props, val, key)
             elif name in ("hasNot", "hasKey"):

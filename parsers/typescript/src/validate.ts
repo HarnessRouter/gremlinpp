@@ -78,6 +78,10 @@ const KEEPS = new Set([
   "timeLimit", "hasId", "with", "fail",
 ]);
 const READS_KEYS = new Set(["values", "properties", "valueMap", "elementMap", "propertyMap"]);
+/** The text predicates: they compare text, so the property they test must be a string. */
+const TEXT_PREDICATES = new Set(["startingWith", "notStartingWith", "endingWith", "notEndingWith", "containing", "notContaining", "regex", "notRegex"]);
+/** The T tokens that test a property, by its key or its value, and never an element. */
+const PROPERTY_TOKENS = new Set(["key", "value"]);
 /** Direction.from is OUT and Direction.to is IN. */
 const DIRECTIONS: Record<string, "out" | "in" | "both"> = { out: "out", in: "in", both: "both", from: "out", to: "in" };
 
@@ -149,6 +153,31 @@ function chainSteps(chain: ChainedTraversalContext | null): ParserRuleContext[] 
   return out;
 }
 
+/** The name of a predicate, from its rule: traversalPredicate_within is "within". */
+function predicateName(leaf: ParserRuleContext): string {
+  return P.ruleNames[leaf.ruleIndex].replace(/^traversalPredicate_/, "");
+}
+
+/** The predicates a P is made of, with and(), or(), negate() and not() taken apart. */
+function predicateLeaves(p: ParserRuleContext): ParserRuleContext[] {
+  const kids = rules(p);
+  if (kids.length === 1 && kids[0].ruleIndex !== P.RULE_traversalPredicate) {
+    const leaf = kids[0];
+    return leaf.ruleIndex === P.RULE_traversalPredicate_not ? rules(leaf).flatMap(predicateLeaves) : [leaf];
+  }
+  return kids.filter((k) => k.ruleIndex === P.RULE_traversalPredicate).flatMap(predicateLeaves);
+}
+
+/** The labels a label predicate keeps, when it is one within() or eq() of literal names; otherwise undefined. */
+function labelNamesOf(p: ParserRuleContext): string[] | undefined {
+  const kids = rules(p);
+  if (kids.length !== 1 || kids[0].ruleIndex === P.RULE_traversalPredicate) return undefined;
+  const name = predicateName(kids[0]);
+  if (name !== "within" && name !== "eq") return undefined;
+  const names = argsOf(kids[0]).map(strOf);
+  return names.length && names.every((n) => n !== undefined) ? (names as string[]) : undefined;
+}
+
 function allVariables(node: ParseTree, out: ParserRuleContext[] = []): ParserRuleContext[] {
   if (node instanceof ParserRuleContext) {
     if (node.ruleIndex === P.RULE_variable) out.push(node);
@@ -218,10 +247,37 @@ class Checker {
       return;
     }
     const lit = literalValue(arg);
-    if (!lit.ok || lit.value === null) return;
-    if (!props.some((p) => valueFits(lit.value, p))) {
-      this.out.push(refusal("type_mismatch", `${JSON.stringify(lit.value)} is not ${article(props.map(describeType).join(" or "))}, the type of '${key}'.`, at(arg),
-        `Give '${key}' ${article(describeType(props[0]))} value.`));
+    if (lit.ok) this.checkLiteral(props, lit.value, arg, key);
+  }
+
+  private checkLiteral(props: PropertyDef[], value: unknown, node: ParserRuleContext, key: string): void {
+    if (value === null || props.some((p) => valueFits(value, p))) return;
+    this.out.push(refusal("type_mismatch", `${JSON.stringify(value)} is not ${article(props.map(describeType).join(" or "))}, the type of '${key}'.`, at(node),
+      `Give '${key}' ${article(describeType(props[0]))} value.`));
+  }
+
+  /** Check a predicate on a property: each value it compares with fits the property's type, and a text predicate tests a string. */
+  private checkPredicate(props: PropertyDef[] | undefined, pred: ParserRuleContext, key: string): void {
+    for (const leaf of predicateLeaves(pred)) {
+      const name = predicateName(leaf);
+      if (TEXT_PREDICATES.has(name)) {
+        // Its argument is text whatever the property is, so a parameter here stays a string.
+        if (props?.length && !props.some((p) => p.type === "string")) {
+          this.out.push(refusal("type_mismatch", `${name}() compares text, and '${key}' is ${article(props.map(describeType).join(" or "))}.`, at(leaf),
+            `Compare '${key}' with eq(), gt(), between() or within(), or use ${name}() on a string property.`));
+        }
+        continue;
+      }
+      if (name === "typeOf") continue;
+      for (const v of allVariables(leaf)) this.refine(v, { kind: "property", props: props ?? [], list: true });
+      if (!props?.length) continue;
+      for (const a of argsOf(leaf)) {
+        const lit = variableOf(a) ? undefined : literalValue(a);
+        if (!lit?.ok) continue;
+        // within(['a', 'b']) takes its values from one list.
+        const values = Array.isArray(lit.value) && (name === "within" || name === "without") ? lit.value : [lit.value];
+        for (const value of values) this.checkLiteral(props, value, a, key);
+      }
     }
   }
 
@@ -397,14 +453,22 @@ class Checker {
           break;
         }
         case "hasLabel": {
-          const names = args.map(strOf);
-          if (names.length && names.every((n) => n !== undefined)) ctx = this.narrow(ctx, names as string[], step);
+          const names = args[0]?.ruleIndex === P.RULE_traversalPredicate ? labelNamesOf(args[0]) : args.map(strOf);
+          if (names?.length && names.every((n) => n !== undefined)) ctx = this.narrow(ctx, names as string[], step);
           break;
         }
         case "has": {
           if (args[0]?.ruleIndex === P.RULE_traversalT) {
-            const label = args[0].getText().replace(/^T\./, "") === "label" ? strOf(args[1]) : undefined;
-            if (label !== undefined) ctx = this.narrow(ctx, [label], step);
+            const token = args[0].getText().replace(/^T\./, "");
+            if (token === "label") {
+              const val = args[1];
+              const label = strOf(val);
+              const names = val?.ruleIndex === P.RULE_traversalPredicate ? labelNamesOf(val) : label !== undefined ? [label] : undefined;
+              if (names) ctx = this.narrow(ctx, names, step);
+            } else if (PROPERTY_TOKENS.has(token) && ctx.kind !== "unknown") {
+              this.out.push(refusal("type_mismatch", `has(${token}, ...) tests a property's ${token}, and the traverser is on ${article(ctx.kind)}.`, at(args[0]),
+                `To filter ${ctx.kind === "vertex" ? "vertices" : "edges"} by a property, use has('<key>', <value>). To filter their properties, step to them first: properties().has(${token}, ...).`));
+            }
             break;
           }
           let rest = args;
@@ -417,7 +481,7 @@ class Checker {
           if (key === undefined) break;
           const props = this.checkKey(ctx, key, rest[0]);
           const val = rest[1];
-          if (val?.ruleIndex === P.RULE_traversalPredicate) for (const v of allVariables(val)) this.refine(v, { kind: "property", props: props ?? [], list: true });
+          if (val?.ruleIndex === P.RULE_traversalPredicate) this.checkPredicate(props, val, key);
           else this.checkValue(props, val, key);
           break;
         }

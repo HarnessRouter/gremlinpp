@@ -1,0 +1,72 @@
+{
+  "gremlinpp": "0.1",
+  "about": "A small graph of the library schema: two people, two documents and a topic. p2 has no email.",
+  "schema": "library",
+  "vertices": [
+    {
+      "id": "p1",
+      "label": "person",
+      "properties": {
+        "name": "Ana Lima",
+        "email": "ana@example.com"
+      }
+    },
+    {
+      "id": "p2",
+      "label": "person",
+      "properties": {
+        "name": "Ben Okafor"
+      }
+    },
+    {
+      "id": "d1",
+      "label": "document",
+      "properties": {
+        "title": "Graph basics",
+        "pages": 12
+      }
+    },
+    {
+      "id": "d2",
+      "label": "document",
+      "properties": {
+        "title": "Notes on vectors",
+        "pages": 3
+      }
+    },
+    {
+      "id": "t1",
+      "label": "topic",
+      "properties": {
+        "name": "Graphs"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "label": "authored",
+      "from": "p1",
+      "to": "d1",
+      "properties": {
+        "role": "editor"
+      }
+    },
+    {
+      "id": "e2",
+      "label": "knows",
+      "from": "p1",
+      "to": "p2",
+      "properties": {}
+    },
+    {
+      "id": "e3",
+      "label": "about",
+      "from": "d1",
+      "to": "t1",
+      "properties": {
+        "weight": 0.9
+      }
+    }
+  ]
+}

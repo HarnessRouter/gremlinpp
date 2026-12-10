@@ -43,6 +43,7 @@ with or written to. When both apply, the schema's is the one checked.
 | a generic argument, e.g. `has('k', $v)` with no schema | anything | `{}` |
 | compared with or written to a property: `has(..., 'k', $v)`, `property('k', $v)` | the property's type ([3.2](03-schema.md#32-types)) | per type, below |
 | inside a predicate on a property: `has('k', gt($v))`, `has('k', within($vs))` | the property's type, or a list of it | `{"anyOf": [T, {"type": "array", "items": T}]}` |
+| inside a text predicate: `has('k', startingWith($v))` | a string | `{"type": "string"}` |
 
 Each property type maps to a JSON Schema:
 

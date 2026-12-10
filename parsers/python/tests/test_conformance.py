@@ -50,17 +50,63 @@ def suite_schema(name: str) -> Any:
     return compiled.schema
 
 
+#: The refusal kinds an implementation reports while running a statement (7.3); a validator cannot report these.
+RUNTIME_KINDS = {"not_found", "conflict", "unsupported", "limit_exceeded"}
+
+
+def static_kinds(e: dict) -> list:
+    """The static refusals an expectation names: all a validator can check of a results case."""
+    return sorted({k for k in e.get("refusals") or [] if k not in RUNTIME_KINDS})
+
+
+def graph_statements(graph: dict) -> list:
+    """Statements that would write a graph file's elements, so the validator can check the graph fits its schema."""
+
+    def props(p: Any) -> str:
+        return "".join(f".property({json.dumps(k)}, {json.dumps(v, ensure_ascii=False)})" for k, v in (p or {}).items())
+
+    label_of = {v["id"]: v["label"] for v in graph["vertices"]}
+    return [f"g.addV({json.dumps(v['label'])}){props(v.get('properties'))}" for v in graph["vertices"]] + [
+        f"g.V().hasLabel({json.dumps(label_of.get(e['from']))}).addE({json.dumps(e['label'])})"
+        f".to(__.V().hasLabel({json.dumps(label_of.get(e['to']))})){props(e.get('properties'))}"
+        for e in graph["edges"]
+    ]
+
+
+def load_suites() -> list:
+    return [(file.name, json.loads(file.read_text(encoding="utf-8"))) for file in sorted((ROOT / "cases").glob("*.json"))]
+
+
 def load_cases() -> list:
     params = []
-    for file in sorted((ROOT / "cases").glob("*.json")):
-        suite = json.loads(file.read_text(encoding="utf-8"))
+    for name, suite in load_suites():
         for c in suite["cases"]:
-            params.append(pytest.param(file.name, suite.get("schema"), c, id=f"{c['id']}: {c['about']}"))
+            params.append(pytest.param(name, suite.get("schema"), suite.get("graph"), c, id=f"{c['id']}: {c['about']}"))
     return params
 
 
-@pytest.mark.parametrize("file,schema_name,case", load_cases())
-def test_case(file: str, schema_name: Any, case: dict) -> None:
+def load_graphs() -> list:
+    return [pytest.param(name, suite.get("schema"), suite["graph"], id=f"{name}: graph {suite['graph']}") for name, suite in load_suites() if suite.get("graph") is not None]
+
+
+@pytest.mark.parametrize("file,schema_name,graph_name", load_graphs())
+def test_graph_fits_schema(file: str, schema_name: Any, graph_name: str) -> None:
+    """A results file names a graph its cases run on. This package does not run statements, so it checks the graph fits
+    the schema, and of each case only the static refusals."""
+    graph = json.loads((ROOT / "graphs" / f"{graph_name}.json").read_text(encoding="utf-8"))
+    assert graph["schema"] == schema_name
+    ids = [x["id"] for x in graph["vertices"] + graph["edges"]]
+    assert len(set(ids)) == len(ids), "every id is unique"
+    vertex_ids = {v["id"] for v in graph["vertices"]}
+    for e in graph["edges"]:
+        assert e["from"] in vertex_ids and e["to"] in vertex_ids, f"edge {e['id']} joins two vertices of the graph"
+    for statement in graph_statements(graph):
+        refusals = validate(statement, schema=suite_schema(schema_name)).refusals
+        assert refusals == [], f"{statement}: {[r.to_dict() for r in refusals]}"
+
+
+@pytest.mark.parametrize("file,schema_name,graph_name,case", load_cases())
+def test_case(file: str, schema_name: Any, graph_name: Any, case: dict) -> None:
     schema = suite_schema(schema_name) if schema_name else None
     compiled = None
     parameters = None
@@ -76,10 +122,14 @@ def test_case(file: str, schema_name: Any, case: dict) -> None:
     shown = json.dumps([r.to_dict() for r in refusals], ensure_ascii=False)
     kinds = sorted({r.kind for r in refusals})
     e = case["expect"]
-    if e.get("ok"):
-        assert kinds == [], f"expected no refusal, got {shown}"
-    if e.get("refusals") is not None:
-        assert kinds == sorted(set(e["refusals"])), f"refusals: {shown}"
+    if graph_name is not None:
+        choices = [static_kinds(a) for a in e.get("anyOf") or [e]]
+        assert kinds in choices, f"refusals: {shown}, expected one of {choices}"
+    else:
+        if e.get("ok"):
+            assert kinds == [], f"expected no refusal, got {shown}"
+        if e.get("refusals") is not None:
+            assert kinds == sorted(set(e["refusals"])), f"refusals: {shown}"
     if e.get("at") is not None:
         first = refusals[0] if refusals else None
         got_at = {"line": getattr(first, "line", None), "column": getattr(first, "column", None)}
