@@ -328,6 +328,166 @@
       "expect": {
         "ok": true
       }
+    },
+    {
+      "id": "label-032",
+      "about": "key tests a property's key, and V() is on vertices",
+      "query": "g.V().has(key, 'name')",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ],
+        "at": {
+          "line": 1,
+          "column": 11
+        }
+      }
+    },
+    {
+      "id": "label-033",
+      "about": "T.value tests a property's value, and E() is on edges",
+      "query": "g.E().has(T.value, 'editor')",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "label-034",
+      "about": "On properties, key and value are what is tested",
+      "query": "g.V().properties('name').has(key, 'name')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-035",
+      "about": "Labels named in within() are checked",
+      "query": "g.V().has(label, within('persn'))",
+      "expect": {
+        "refusals": [
+          "unknown_label"
+        ]
+      }
+    },
+    {
+      "id": "label-036",
+      "about": "within() on labels narrows to them",
+      "query": "g.V().has(T.label, within('person', 'topic')).values('name')",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-037",
+      "about": "A document has no name",
+      "query": "g.V().has(label, within('document')).values('name')",
+      "expect": {
+        "refusals": [
+          "unknown_property"
+        ]
+      }
+    },
+    {
+      "id": "label-038",
+      "about": "hasLabel() with a predicate narrows too",
+      "query": "g.V().hasLabel(within('topic')).values('email')",
+      "expect": {
+        "refusals": [
+          "unknown_property"
+        ]
+      }
+    },
+    {
+      "id": "label-039",
+      "about": "T.id is the id, always a valid key",
+      "query": "g.V().has(T.id, within('p1', 'p2'))",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-040",
+      "about": "A validator does not refuse a predicate on ids: what an id is belongs to the implementation",
+      "query": "g.V().has(id, startingWith('p'))",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-041",
+      "about": "A text predicate needs a string property",
+      "query": "g.V().has('document', 'pages', startingWith('1'))",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ],
+        "at": {
+          "line": 1,
+          "column": 32
+        }
+      }
+    },
+    {
+      "id": "label-042",
+      "about": "Every text predicate on a string property",
+      "query": "g.V().has('name', startingWith('A').or(endingWith('a')).or(containing('n')).or(notStartingWith('B')).or(notEndingWith('s')).or(notContaining('x')).or(regex('^A')).or(notRegex('^B')))",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "label-043",
+      "about": "A text predicate inside not() still needs text",
+      "query": "g.V().has('pages', not(containing('1')))",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "label-044",
+      "about": "Each value in within() fits the property's type",
+      "query": "g.V().has('pages', within(1, 'two'))",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ],
+        "at": {
+          "line": 1,
+          "column": 30
+        }
+      }
+    },
+    {
+      "id": "label-045",
+      "about": "within() with one list of values",
+      "query": "g.V().has('pages', within([1, 'two']))",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "label-046",
+      "about": "A comparison's value fits the property's type",
+      "query": "g.V().has('rating', gt('high'))",
+      "expect": {
+        "refusals": [
+          "type_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "label-047",
+      "about": "Values of the right type in a predicate",
+      "query": "g.V().has('document', 'pages', not(within(1, 2)).and(lt(100)))",
+      "expect": {
+        "ok": true
+      }
     }
   ]
 }

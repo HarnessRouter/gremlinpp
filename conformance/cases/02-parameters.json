@@ -183,6 +183,19 @@
           "unbound_parameter"
         ]
       }
+    },
+    {
+      "id": "param-014",
+      "about": "A text predicate's parameter is a string",
+      "query": "g.V().has('person', 'name', startingWith($prefix))",
+      "expect": {
+        "ok": true,
+        "parameters": {
+          "prefix": {
+            "type": "string"
+          }
+        }
+      }
     }
   ]
 }

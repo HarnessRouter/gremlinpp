@@ -15,6 +15,8 @@ conformance/
   cases/04-labels-and-properties.json
   cases/05-search.json
   cases/06-writes.json
+  cases/07-results.json        what statements return and leave behind on a graph
+  graphs/library-small.json    the graph the results cases run on
 ```
 
 Each case file looks like this:
@@ -50,6 +52,30 @@ Each case file looks like this:
   - `"parameters": {name: JSON Schema}`: every parameter of the statement, and the JSON Schema of each. The members
     of `anyOf` and `allOf` compare as sets.
 
+### Results
+
+A case file that also names a `"graph"`, a file in `graphs/`, holds results cases: statements run on that graph.
+
+```json
+{
+  "gremlinpp": "0.1",
+  "schema": "library",
+  "vertices": [{ "id": "p1", "label": "person", "properties": { "name": "Ana Lima" } }],
+  "edges": [{ "id": "e1", "label": "authored", "from": "p1", "to": "d1", "properties": { "role": "editor" } }]
+}
+```
+
+- The graph fits its schema. Each case runs on a fresh copy of it, so a write in one case never reaches the next.
+- Besides `refusals`, a results case's `expect` may say:
+  - `"ids": [ids]`: the ids of the elements the statement returns, in any order.
+  - `"after"`: the graph once the statement has run. `"vertices"` and `"edges"` are the ids left, in any order.
+    `"properties"` gives, for each id it names, all of that element's properties, exactly.
+  - `"anyOf": [expect, ...]`: any one of these passes. It is used where this specification leaves a choice, such as
+    applying a text predicate to ids or refusing it.
+- A validator that does not run statements reads results files too. Of each case it checks only the static refusals
+  ([7.2](07-refusals.md#72-static-kinds)): the kinds it reports are the static kinds the case expects, or that one of
+  its `anyOf` choices expects. A choice that expects `ids`, `after` or only runtime refusals expects none.
+
 ## 8.2 Running it
 
 The reference parsers each run the whole suite:
@@ -59,7 +85,8 @@ cd parsers/typescript && npm install && npm test      # @gremlinpp/parser
 cd parsers/python && pip install -e . pytest && pytest # gremlinpp
 ```
 
-A new implementation reads the case files the same way. It passes when every case passes.
+A new implementation reads the case files the same way. It passes when every case passes. An implementation that
+runs statements loads each case's graph and checks `ids` and `after` too.
 
 ## 8.3 Adding cases
 

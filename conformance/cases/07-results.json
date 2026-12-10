@@ -1,0 +1,584 @@
+{
+  "gremlinpp": "0.1",
+  "area": "Results: what statements return and leave behind on a small graph. Ids, labels and predicates are applied, never dropped.",
+  "schema": "library",
+  "graph": "library-small",
+  "cases": [
+    {
+      "id": "result-001",
+      "about": "has(id, value) keeps the element with that id",
+      "query": "g.V().has(id, 'p1')",
+      "expect": {
+        "ids": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "id": "result-002",
+      "about": "T.id is the id token, never a property named 'T.id'",
+      "query": "g.V().has(T.id, 'p1')",
+      "expect": {
+        "ids": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "id": "result-003",
+      "about": "hasId() is the same filter",
+      "query": "g.V().hasId('p1')",
+      "expect": {
+        "ids": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "id": "result-004",
+      "about": "within() on ids keeps those ids",
+      "query": "g.V().has(id, within('p1', 'p2'))",
+      "expect": {
+        "ids": [
+          "p1",
+          "p2"
+        ]
+      }
+    },
+    {
+      "id": "result-005",
+      "about": "hasId() with several ids",
+      "query": "g.V().hasId('p1', 'p2')",
+      "expect": {
+        "ids": [
+          "p1",
+          "p2"
+        ]
+      }
+    },
+    {
+      "id": "result-006",
+      "about": "No id matches, so nothing comes back: a predicate that was dropped would keep all five vertices",
+      "query": "g.V().has(id, within('nope'))",
+      "expect": {
+        "ids": []
+      }
+    },
+    {
+      "id": "result-007",
+      "about": "neq() on ids keeps every other vertex",
+      "query": "g.V().has(id, neq('p1'))",
+      "expect": {
+        "ids": [
+          "p2",
+          "d1",
+          "d2",
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-008",
+      "about": "hasId() takes a predicate too",
+      "query": "g.V().hasId(neq('p1'))",
+      "expect": {
+        "ids": [
+          "p2",
+          "d1",
+          "d2",
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-009",
+      "about": "without() on ids",
+      "query": "g.V().has(id, without('p1', 'd1'))",
+      "expect": {
+        "ids": [
+          "p2",
+          "d2",
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-010",
+      "about": "within() takes a bound list of ids",
+      "query": "g.V().has(id, within($ids))",
+      "bindings": {
+        "ids": [
+          "p1",
+          "d2"
+        ]
+      },
+      "expect": {
+        "ids": [
+          "p1",
+          "d2"
+        ]
+      }
+    },
+    {
+      "id": "result-011",
+      "about": "No element has a null id: nothing comes back, or the statement is refused, never every element",
+      "query": "g.V().has(id, null)",
+      "expect": {
+        "anyOf": [
+          {
+            "ids": []
+          },
+          {
+            "refusals": [
+              "type_mismatch"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "result-012",
+      "about": "A text predicate on ids is applied to each id's text, or refused, never dropped",
+      "query": "g.V().has(id, startingWith('p'))",
+      "expect": {
+        "anyOf": [
+          {
+            "ids": [
+              "p1",
+              "p2"
+            ]
+          },
+          {
+            "refusals": [
+              "unsupported"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "result-013",
+      "about": "Edges are filtered by id the same way",
+      "query": "g.E().has(id, 'e2')",
+      "expect": {
+        "ids": [
+          "e2"
+        ]
+      }
+    },
+    {
+      "id": "result-014",
+      "about": "has(label, within()) is hasLabel()",
+      "query": "g.V().has(label, within('person'))",
+      "expect": {
+        "ids": [
+          "p1",
+          "p2"
+        ]
+      }
+    },
+    {
+      "id": "result-015",
+      "about": "T.label with a value",
+      "query": "g.V().has(T.label, 'topic')",
+      "expect": {
+        "ids": [
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-016",
+      "about": "within() on labels keeps each label named",
+      "query": "g.V().has(label, within('person', 'topic'))",
+      "expect": {
+        "ids": [
+          "p1",
+          "p2",
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-017",
+      "about": "neq() on labels",
+      "query": "g.V().has(label, neq('document'))",
+      "expect": {
+        "ids": [
+          "p1",
+          "p2",
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-018",
+      "about": "hasLabel() takes a predicate",
+      "query": "g.V().hasLabel(within('document'))",
+      "expect": {
+        "ids": [
+          "d1",
+          "d2"
+        ]
+      }
+    },
+    {
+      "id": "result-019",
+      "about": "startingWith() on a property",
+      "query": "g.V().has('name', startingWith('Ana'))",
+      "expect": {
+        "ids": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "id": "result-020",
+      "about": "An empty prefix keeps every element that has the property, and only those",
+      "query": "g.V().has('name', startingWith(''))",
+      "expect": {
+        "ids": [
+          "p1",
+          "p2",
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-021",
+      "about": "containing()",
+      "query": "g.V().has('title', containing('Graph'))",
+      "expect": {
+        "ids": [
+          "d1"
+        ]
+      }
+    },
+    {
+      "id": "result-022",
+      "about": "Text predicates are case-sensitive",
+      "query": "g.V().has('title', containing('graph'))",
+      "expect": {
+        "ids": []
+      }
+    },
+    {
+      "id": "result-023",
+      "about": "endingWith()",
+      "query": "g.V().has('name', endingWith('Okafor'))",
+      "expect": {
+        "ids": [
+          "p2"
+        ]
+      }
+    },
+    {
+      "id": "result-024",
+      "about": "A negated text predicate keeps only elements that have the property: no documents come back",
+      "query": "g.V().has('name', notStartingWith('Ana'))",
+      "expect": {
+        "ids": [
+          "p2",
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-025",
+      "about": "notContaining()",
+      "query": "g.V().has('name', notContaining('Lima'))",
+      "expect": {
+        "ids": [
+          "p2",
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-026",
+      "about": "Only p1 has an email, and it contains 'example': an absent value never meets a predicate, negated or not",
+      "query": "g.V().has('email', notContaining('example'))",
+      "expect": {
+        "ids": []
+      }
+    },
+    {
+      "id": "result-027",
+      "about": "An absent value never meets a text predicate",
+      "query": "g.V().has('email', startingWith('ben'))",
+      "expect": {
+        "ids": []
+      }
+    },
+    {
+      "id": "result-028",
+      "about": "notEndingWith()",
+      "query": "g.V().has('title', notEndingWith('basics'))",
+      "expect": {
+        "ids": [
+          "d2"
+        ]
+      }
+    },
+    {
+      "id": "result-029",
+      "about": "regex() with an anchor",
+      "query": "g.V().has('name', regex('^[AB]'))",
+      "expect": {
+        "ids": [
+          "p1",
+          "p2"
+        ]
+      }
+    },
+    {
+      "id": "result-030",
+      "about": "notRegex()",
+      "query": "g.V().has('name', notRegex('^[AB]'))",
+      "expect": {
+        "ids": [
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-031",
+      "about": "regex() anchored at the end",
+      "query": "g.V().has('name', regex('Lima$'))",
+      "expect": {
+        "ids": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "id": "result-032",
+      "about": "regex() finds the pattern anywhere in the value",
+      "query": "g.V().has('title', regex('vector'))",
+      "expect": {
+        "ids": [
+          "d2"
+        ]
+      }
+    },
+    {
+      "id": "result-033",
+      "about": "Predicates combine with or()",
+      "query": "g.V().has('name', startingWith('A').or(endingWith('s')))",
+      "expect": {
+        "ids": [
+          "p1",
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-034",
+      "about": "not() around a text predicate still needs the property",
+      "query": "g.V().has('name', not(startingWith('A')))",
+      "expect": {
+        "ids": [
+          "p2",
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "result-035",
+      "about": "A text predicate takes a bound string",
+      "query": "g.V().has('person', 'name', startingWith($prefix))",
+      "bindings": {
+        "prefix": "B"
+      },
+      "expect": {
+        "ids": [
+          "p2"
+        ]
+      }
+    },
+    {
+      "id": "result-036",
+      "about": "A comparison on an integer property",
+      "query": "g.V().has('pages', gt(5))",
+      "expect": {
+        "ids": [
+          "d1"
+        ]
+      }
+    },
+    {
+      "id": "result-037",
+      "about": "between() includes its lower bound and excludes its upper bound, as in Gremlin",
+      "query": "g.V().has('pages', between(3, 12))",
+      "expect": {
+        "ids": [
+          "d2"
+        ]
+      }
+    },
+    {
+      "id": "result-038",
+      "about": "drop() after an id filter removes that vertex and its edges, and nothing else",
+      "query": "g.V().has(id, within('p1')).drop()",
+      "expect": {
+        "after": {
+          "vertices": [
+            "p2",
+            "d1",
+            "d2",
+            "t1"
+          ],
+          "edges": [
+            "e3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "result-039",
+      "about": "No id matches, so nothing is dropped: a dropped predicate would empty the graph",
+      "query": "g.V().has(id, within('nope')).drop()",
+      "expect": {
+        "after": {
+          "vertices": [
+            "p1",
+            "p2",
+            "d1",
+            "d2",
+            "t1"
+          ],
+          "edges": [
+            "e1",
+            "e2",
+            "e3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "result-040",
+      "about": "A text predicate on ids before drop() is applied or refused; a refused statement drops nothing",
+      "query": "g.V().has(id, startingWith('p')).drop()",
+      "expect": {
+        "anyOf": [
+          {
+            "after": {
+              "vertices": [
+                "d1",
+                "d2",
+                "t1"
+              ],
+              "edges": [
+                "e3"
+              ]
+            }
+          },
+          {
+            "refusals": [
+              "unsupported"
+            ],
+            "after": {
+              "vertices": [
+                "p1",
+                "p2",
+                "d1",
+                "d2",
+                "t1"
+              ],
+              "edges": [
+                "e1",
+                "e2",
+                "e3"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "result-041",
+      "about": "T.id before drop()",
+      "query": "g.V().has(T.id, 'p2').drop()",
+      "expect": {
+        "after": {
+          "vertices": [
+            "p1",
+            "d1",
+            "d2",
+            "t1"
+          ],
+          "edges": [
+            "e1",
+            "e3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "result-042",
+      "about": "Dropping an edge by id leaves its vertices",
+      "query": "g.E().has(id, 'e2').drop()",
+      "expect": {
+        "after": {
+          "vertices": [
+            "p1",
+            "p2",
+            "d1",
+            "d2",
+            "t1"
+          ],
+          "edges": [
+            "e1",
+            "e3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "result-043",
+      "about": "properties(key).drop() removes the property, never the element",
+      "query": "g.V('p1').properties('email').drop()",
+      "expect": {
+        "after": {
+          "vertices": [
+            "p1",
+            "p2",
+            "d1",
+            "d2",
+            "t1"
+          ],
+          "properties": {
+            "p1": {
+              "name": "Ana Lima"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "result-044",
+      "about": "A required property is never removed (4.3)",
+      "query": "g.V('p1').properties('name').drop()",
+      "expect": {
+        "refusals": [
+          "conflict"
+        ],
+        "after": {
+          "vertices": [
+            "p1",
+            "p2",
+            "d1",
+            "d2",
+            "t1"
+          ],
+          "properties": {
+            "p1": {
+              "name": "Ana Lima",
+              "email": "ana@example.com"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

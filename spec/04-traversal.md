@@ -18,14 +18,16 @@ label or a property, it checks the name against those labels.
 | Step | What the schema checks |
 |---|---|
 | `V()`, `E()` | The traverser is on a vertex (or edge) of any label. |
-| `hasLabel(a, ...)`, `has(a, key, value)`, `has(T.label, a)` | Each label is declared: `unknown_label`. The traverser narrows to those labels. |
+| `hasLabel(a, ...)`, `has(a, key, value)`, `has(T.label, a)`, and `hasLabel(p)` or `has(T.label, p)` where `p` is `within(a, ...)` or `eq(a)` | Each label is declared: `unknown_label`. The traverser narrows to those labels. |
 | `has(key)`, `has(key, value)`, `has(key, predicate)`, `hasNot(key)`, `values(...)`, `properties(...)`, `valueMap(...)`, `elementMap(...)` | Each key is a property of at least one of the labels the traverser can be on: `unknown_property`. |
-| `has(..., key, value)` | The value fits the property's type: `type_mismatch`. A parameter takes the property's type ([6](06-parameters.md)). |
+| `has(..., key, value)`, `has(..., key, predicate)` | The value, and each value the predicate compares with, fits the property's type: `type_mismatch`. A text predicate ([4.4](#44-has-is-a-filter)) needs a `string` property: `type_mismatch`. A parameter takes the property's type ([6](06-parameters.md)), except in a text predicate, where it is a string. |
+| `has(T.key, ...)`, `has(T.value, ...)` | These test a property's key or value. On a vertex or an edge they are refused with `type_mismatch`. After `properties()` they are accepted. |
 | `out(e, ...)`, `in(e, ...)`, `both(e, ...)` | Each edge label is declared. The traverser moves to the vertex labels the schema's connections allow. If no connection allows the hop from the current labels, the step is refused with `invalid_connection`, since it could never match. |
 | `outE`, `inE`, `bothE`, then `inV`, `outV`, `otherV`, `bothV` | As above, through the edge. |
 | search steps | See [5](05-search.md): the property must be declared for that kind of search. |
 
-- `id` and `label` are always valid keys.
+- `id` and `label` are always valid keys. `id`, `T.id`, `label` and `T.label` name the element's own id and label,
+  never a property: `has(T.id, 'p1')` keeps the element whose id is `p1`, and never reads a property named `T.id`.
 - After a step that leaves elements behind, such as `values()`, `count()`, `select()`, `project()` or `path()`, there
   are no labels to follow. A validator checks nothing further until a step puts the traverser back on an element,
   for example `V()`.
@@ -56,6 +58,27 @@ That is all it does.
 In `g.V(id).has('version', 3).property('version', 4)`, the `property()` step writes only if the element still has
 `version` 3, because the other traversers have already been filtered out. No guard semantics beyond that are
 implied.
+
+### Predicates
+
+`has(key, predicate)`, `has(T.id, predicate)`, `has(T.label, predicate)`, `hasId(predicate)` and
+`hasLabel(predicate)` keep the traversers whose value meets the predicate.
+- An implementation applies every predicate it is given, combined with `and()`, `or()`, `not()` and `negate()` as
+  written. A predicate it cannot apply, on a property, an id or a label, is refused with `unsupported`. It MUST NOT
+  be dropped, ignored, or turned into a test that the key exists. A filter that loses its predicate keeps every
+  element, and a `drop()` after it removes them all.
+- An element without the property never meets a predicate on it, a negated one included:
+  `has('email', notContaining('x'))` keeps only elements that have an `email`.
+- The text predicates are `startingWith`, `endingWith`, `containing`, their negations `notStartingWith`,
+  `notEndingWith` and `notContaining`, and `regex` and `notRegex`. They compare text, and case matters.
+- `regex(p)` keeps a value in which the pattern `p` matches somewhere, as in Gremlin. Anchor it with `^` and `$` to
+  match the whole value. Patterns made of plain characters, `.`, `[...]`, `*`, `+`, `?`, `|`, `(...)`, `^` and `$`
+  mean the same in every implementation. The rest of the pattern syntax is implementation-defined.
+- What an id is, such as text or a number, is implementation-defined. A comparison or `within()` on ids compares
+  them as the implementation keeps them. A text predicate on ids is either applied to each id's text or refused
+  with `unsupported`.
+- No element has a null id or label, so `has(T.id, null)` keeps nothing. An implementation may refuse it with
+  `type_mismatch` instead.
 
 ## 4.5 One statement per request
 
