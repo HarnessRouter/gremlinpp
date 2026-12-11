@@ -714,6 +714,19 @@ p .pill {
   color: var(--ink-1);
 }
 
+/* The repository, as the one action under the title */
+.intro-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--sp-5);
+}
+
+.intro-actions svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
 /* Image-left / text-right rows */
 .feature-row {
   align-items: center;
