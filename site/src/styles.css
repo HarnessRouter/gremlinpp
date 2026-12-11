@@ -1039,6 +1039,11 @@ p .pill {
   font-size: 15px;
 }
 
+.fact .code-box {
+  height: auto;
+  margin-top: var(--sp-4);
+}
+
 .row-note {
   margin-top: var(--sp-6);
 }
@@ -1261,7 +1266,8 @@ p .pill {
 
 /* A link inside running text is underlined, so it never reads by colour alone. */
 .intro-sub a,
-.feature-text p a {
+.feature-text p a,
+.fact p a {
   color: var(--accent-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
