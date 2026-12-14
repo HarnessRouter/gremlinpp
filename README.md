@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://gremlinpp.org"><img src=".github/images/cover.webp" width="100%" alt="The Gremlin++ mascot, a small black robot gremlin with plus signs for eyes, stands on one node of a glowing blue graph. A bright path runs from it across the graph, node to node, and ends in a ring of light where three nodes shine brightest: a traversal that finishes with a search."></a>
+  <a href="https://gremlinpp.org"><img src=".github/images/cover.webp" width="100%" alt="The Gremlin++ mascot, a small black robot gremlin with plus signs for eyes, stands on a person node labelled Ana. A bright path runs from it across the graph to a ring of light labelled Top 3 by meaning, where three nodes shine brightest, and each of those three links to a file: design.pdf, recall.png and review.m4a. The headline reads: Walk the graph. Search by meaning. Read the files. Beside it is the statement g.V().has('person', 'email', $email).out('authored').semanticSearch('content', $question, 3).file('attachment')."></a>
 </p>
 
 **One statement can walk the graph and run a vector search.** Gremlin++ is [Apache TinkerPop](https://tinkerpop.apache.org/)'s [Gremlin](https://tinkerpop.apache.org/gremlin.html) with four additions:
